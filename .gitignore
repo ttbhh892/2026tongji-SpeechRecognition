@@ -1,0 +1,31 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# Large datasets and generated audio
+archive/
+data/raw/
+data/processed/audio/
+data/features/cache/
+
+# Downloaded archives
+*.zip
+*.rar
+*.7z
+*.tar
+*.gz
+
+# Temporary and log files
+*.tmp
+*.log
+torch_install_error.txt
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

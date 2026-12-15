@@ -1,0 +1,49 @@
+{
+  "total_items": 5572,
+  "target_sample_rate": 16000,
+  "label_to_id": {
+    "neutral": 0,
+    "angry": 1,
+    "sad": 2,
+    "fearful": 3
+  },
+  "by_split": {
+    "test": 786,
+    "train": 3922,
+    "val": 864
+  },
+  "by_dataset": {
+    "crema_d": 4900,
+    "ravdess": 672
+  },
+  "by_emotion": {
+    "angry": 1463,
+    "fearful": 1463,
+    "neutral": 1183,
+    "sad": 1463
+  },
+  "split_emotion": {
+    "train": {
+      "neutral": 832,
+      "angry": 1030,
+      "sad": 1030,
+      "fearful": 1030
+    },
+    "val": {
+      "neutral": 183,
+      "angry": 227,
+      "sad": 227,
+      "fearful": 227
+    },
+    "test": {
+      "neutral": 168,
+      "angry": 206,
+      "sad": 206,
+      "fearful": 206
+    }
+  },
+  "duration_hours": 4.1365,
+  "duration_seconds_min": 1.3347,
+  "duration_seconds_max": 5.1051,
+  "duration_seconds_mean": 2.6725
+}

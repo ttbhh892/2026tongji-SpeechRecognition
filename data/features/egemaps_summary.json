@@ -1,0 +1,9 @@
+{
+  "feature_set": "eGeMAPSv02",
+  "feature_level": "Functionals",
+  "num_samples": 5572,
+  "num_features": 88,
+  "dtype": "float32",
+  "cache_hits": 20,
+  "metadata": "D:/26autumn/speechrecognition/final/data/processed/metadata.csv"
+}
