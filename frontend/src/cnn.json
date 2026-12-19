@@ -1,0 +1,356 @@
+[
+  {
+    "title": "退款进度投诉",
+    "result": {
+      "emotion_model": "cnn",
+      "emotion_prediction": {
+        "model": "cnn_logmel",
+        "duration_sec": 17.7233,
+        "num_chunks": 8,
+        "emotion": "sad",
+        "emotion_zh": "悲伤",
+        "confidence": 0.5162,
+        "confidence_level": "medium",
+        "needs_manual_review": false,
+        "probabilities": {
+          "neutral": 0.299184,
+          "angry": 0.064554,
+          "sad": 0.5162,
+          "fearful": 0.120063
+        }
+      },
+      "transcript": "您好，我上周申请的退款，怎么还没有到账？我已经等了很久了，打了好几次电话，一直都没人处理。麻烦帮我转接主管，我要投诉。",
+      "routing": {
+        "route": "priority_queue",
+        "route_zh": "优先队列",
+        "routing_score": 0.344536,
+        "acoustic_risk": 0.18067,
+        "text_risk": 1.0,
+        "low_confidence": false,
+        "keyword_hits": {
+          "critical": [],
+          "escalation": [
+            "投诉",
+            "主管"
+          ],
+          "dissatisfaction": [
+            "退款",
+            "等了很久",
+            "没人处理"
+          ]
+        },
+        "reasons": [
+          "文本包含投诉或要求升级处理的关键词"
+        ],
+        "recommended_script": "我理解您的感受，让我先为您梳理问题并寻找解决方案。",
+        "thresholds": {
+          "medium": 0.4,
+          "high": 0.7
+        }
+      }
+    },
+    "points": [
+      {
+        "time": 2.0,
+        "values": {
+          "neutral": 0.529679,
+          "angry": 0.06343,
+          "sad": 0.251742,
+          "fearful": 0.155149
+        }
+      },
+      {
+        "time": 4.0,
+        "values": {
+          "neutral": 0.431007,
+          "angry": 0.049099,
+          "sad": 0.35033,
+          "fearful": 0.169564
+        }
+      },
+      {
+        "time": 6.0,
+        "values": {
+          "neutral": 0.289242,
+          "angry": 0.207735,
+          "sad": 0.186294,
+          "fearful": 0.316728
+        }
+      },
+      {
+        "time": 8.0,
+        "values": {
+          "neutral": 0.572485,
+          "angry": 0.046061,
+          "sad": 0.28361,
+          "fearful": 0.097845
+        }
+      },
+      {
+        "time": 10.0,
+        "values": {
+          "neutral": 0.698824,
+          "angry": 0.014134,
+          "sad": 0.220088,
+          "fearful": 0.066954
+        }
+      },
+      {
+        "time": 12.0,
+        "values": {
+          "neutral": 0.335271,
+          "angry": 0.092876,
+          "sad": 0.343119,
+          "fearful": 0.228734
+        }
+      },
+      {
+        "time": 14.0,
+        "values": {
+          "neutral": 0.303739,
+          "angry": 0.474032,
+          "sad": 0.086238,
+          "fearful": 0.135991
+        }
+      },
+      {
+        "time": 16.0,
+        "values": {
+          "neutral": 0.177667,
+          "angry": 0.053923,
+          "sad": 0.41358,
+          "fearful": 0.35483
+        }
+      },
+      {
+        "time": 17.7,
+        "values": {
+          "neutral": 0.45854,
+          "angry": 0.137968,
+          "sad": 0.168863,
+          "fearful": 0.234629
+        }
+      }
+    ]
+  },
+  {
+    "title": "账户安全求助",
+    "result": {
+      "emotion_model": "cnn",
+      "emotion_prediction": {
+        "model": "cnn_logmel",
+        "duration_sec": 14.1543,
+        "num_chunks": 7,
+        "emotion": "sad",
+        "emotion_zh": "悲伤",
+        "confidence": 0.629083,
+        "confidence_level": "medium",
+        "needs_manual_review": false,
+        "probabilities": {
+          "neutral": 0.190974,
+          "angry": 0.034635,
+          "sad": 0.629083,
+          "fearful": 0.145309
+        }
+      },
+      "transcript": "你好，我的手机刚刚收到一条扣款短信。这笔钱不是我花的，我怀疑我的账户被盗了。请赶快冻结我的账户。",
+      "routing": {
+        "route": "senior_agent",
+        "route_zh": "高级坐席",
+        "routing_score": 0.376143,
+        "acoustic_risk": 0.220179,
+        "text_risk": 1.0,
+        "low_confidence": false,
+        "keyword_hits": {
+          "critical": [
+            "被盗"
+          ],
+          "escalation": [],
+          "dissatisfaction": []
+        },
+        "reasons": [
+          "检测到安全、诈骗或紧急类关键词"
+        ],
+        "recommended_script": "我理解您现在非常着急，我将立即为您转接高级坐席优先处理。",
+        "thresholds": {
+          "medium": 0.4,
+          "high": 0.7
+        }
+      }
+    },
+    "points": [
+      {
+        "time": 2.0,
+        "values": {
+          "neutral": 0.523745,
+          "angry": 0.110721,
+          "sad": 0.202961,
+          "fearful": 0.162573
+        }
+      },
+      {
+        "time": 4.0,
+        "values": {
+          "neutral": 0.203368,
+          "angry": 0.012434,
+          "sad": 0.623773,
+          "fearful": 0.160424
+        }
+      },
+      {
+        "time": 6.0,
+        "values": {
+          "neutral": 0.458705,
+          "angry": 0.14427,
+          "sad": 0.181515,
+          "fearful": 0.21551
+        }
+      },
+      {
+        "time": 8.0,
+        "values": {
+          "neutral": 0.214563,
+          "angry": 0.020615,
+          "sad": 0.530418,
+          "fearful": 0.234404
+        }
+      },
+      {
+        "time": 10.0,
+        "values": {
+          "neutral": 0.597712,
+          "angry": 0.13946,
+          "sad": 0.197805,
+          "fearful": 0.065023
+        }
+      },
+      {
+        "time": 12.0,
+        "values": {
+          "neutral": 0.245448,
+          "angry": 0.131662,
+          "sad": 0.256757,
+          "fearful": 0.366132
+        }
+      },
+      {
+        "time": 14.0,
+        "values": {
+          "neutral": 0.411175,
+          "angry": 0.088749,
+          "sad": 0.256179,
+          "fearful": 0.243897
+        }
+      },
+      {
+        "time": 14.2,
+        "values": {
+          "neutral": 0.413942,
+          "angry": 0.10003,
+          "sad": 0.249158,
+          "fearful": 0.236871
+        }
+      }
+    ]
+  },
+  {
+    "title": "套餐续费咨询",
+    "result": {
+      "emotion_model": "cnn",
+      "emotion_prediction": {
+        "model": "cnn_logmel",
+        "duration_sec": 10.4322,
+        "num_chunks": 5,
+        "emotion": "sad",
+        "emotion_zh": "悲伤",
+        "confidence": 0.568806,
+        "confidence_level": "medium",
+        "needs_manual_review": false,
+        "probabilities": {
+          "neutral": 0.225447,
+          "angry": 0.070922,
+          "sad": 0.568806,
+          "fearful": 0.134825
+        }
+      },
+      "transcript": "您好，我想查询一下这个月的话费。还有，我的流量套餐下个月会自动续费吗？",
+      "routing": {
+        "route": "standard_queue",
+        "route_zh": "普通队列",
+        "routing_score": 0.159266,
+        "acoustic_risk": 0.199082,
+        "text_risk": 0.0,
+        "low_confidence": false,
+        "keyword_hits": {
+          "critical": [],
+          "escalation": [],
+          "dissatisfaction": []
+        },
+        "reasons": [
+          "未达到优先路由条件"
+        ],
+        "recommended_script": "我理解您的感受，让我先为您梳理问题并寻找解决方案。",
+        "thresholds": {
+          "medium": 0.4,
+          "high": 0.7
+        }
+      }
+    },
+    "points": [
+      {
+        "time": 2.0,
+        "values": {
+          "neutral": 0.501796,
+          "angry": 0.157798,
+          "sad": 0.174302,
+          "fearful": 0.166104
+        }
+      },
+      {
+        "time": 4.0,
+        "values": {
+          "neutral": 0.307011,
+          "angry": 0.041232,
+          "sad": 0.480034,
+          "fearful": 0.171723
+        }
+      },
+      {
+        "time": 6.0,
+        "values": {
+          "neutral": 0.256232,
+          "angry": 0.226065,
+          "sad": 0.132696,
+          "fearful": 0.385007
+        }
+      },
+      {
+        "time": 8.0,
+        "values": {
+          "neutral": 0.358815,
+          "angry": 0.01671,
+          "sad": 0.497198,
+          "fearful": 0.127277
+        }
+      },
+      {
+        "time": 10.0,
+        "values": {
+          "neutral": 0.406814,
+          "angry": 0.027375,
+          "sad": 0.401561,
+          "fearful": 0.16425
+        }
+      },
+      {
+        "time": 10.4,
+        "values": {
+          "neutral": 0.348015,
+          "angry": 0.060371,
+          "sad": 0.297716,
+          "fearful": 0.293898
+        }
+      }
+    ]
+  }
+]
