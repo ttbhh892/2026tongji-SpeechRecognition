@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import PercentFormatter
 from matplotlib.font_manager import fontManager
 
-root = Path(__file__).resolve().parent / "results/routing"
+root = Path(__file__).resolve().parents[2] / "results/routing"
 
 
 def main():

@@ -18,11 +18,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, model_validator
 from starlette.concurrency import run_in_threadpool
 
-import asr_service
-from database import Database
+from backend.services import asr_service
+from backend.database.database import Database
 from emotion_trend import WINDOW, analyze_trend, emotion_risk
-from queue_manager import QueueConflict, QueueManager
-from session_manager import CallConflict, SessionManager
+from backend.services.queue_manager import QueueConflict, QueueManager
+from backend.services.session_manager import CallConflict, SessionManager
 from route_call import MODEL_THRESHOLDS
 from routing_engine import route_call
 

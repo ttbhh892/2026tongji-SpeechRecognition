@@ -5,9 +5,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from database import Database
-from queue_manager import QueueConflict, QueueManager
-from session_manager import SessionManager
+from backend.database.database import Database
+from backend.services.queue_manager import QueueConflict, QueueManager
+from backend.services.session_manager import SessionManager
 
 
 def evidence(key):
@@ -41,13 +41,13 @@ class DatabaseTests(unittest.TestCase):
         self.assertEqual(db.history(1, 1, "")["items"][0]["call_id"], key)
 
     def test_restore_queue_and_events(self):
-        with patch("queue_manager.time", return_value=1000):
+        with patch("backend.services.queue_manager.time", return_value=1000):
             queue = QueueManager(db=self.db)
             ticket = queue.join(evidence("a"))
             busy = queue.join(evidence("b"))
             queue.accept(busy["id"], "A")
             queue.remove(queue.join(evidence("c"))["id"])
-        with patch("queue_manager.time", return_value=1150):
+        with patch("backend.services.queue_manager.time", return_value=1150):
             restored = QueueManager(db=Database(self.path))
         snap = restored.snapshot()
         self.assertEqual(snap["waiting"][0]["id"], ticket["id"])

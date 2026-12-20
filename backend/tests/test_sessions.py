@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from emotion_trend import analyze_trend, emotion_risk
-from session_manager import CallConflict, SessionManager
+from backend.services.session_manager import CallConflict, SessionManager
 
 
 class TrendTests(unittest.TestCase):
@@ -58,6 +58,6 @@ class SessionTests(unittest.TestCase):
             self.manager.snapshot(self.key)
 
     def test_expiry(self):
-        with patch("session_manager.monotonic", return_value=float("inf")):
+        with patch("backend.services.session_manager.monotonic", return_value=float("inf")):
             with self.assertRaises(KeyError):
                 self.manager.snapshot(self.key)

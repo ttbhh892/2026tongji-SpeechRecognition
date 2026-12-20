@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 import api
-from queue_manager import QueueManager
+from backend.services.queue_manager import QueueManager
 
 ORIGIN = {"origin": "http://localhost:5173"}
 BODY = dict(call_id="call-001", emotion_model="svm", emotion="neutral", confidence=.92, transcript="投诉")

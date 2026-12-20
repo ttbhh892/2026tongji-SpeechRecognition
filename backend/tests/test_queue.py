@@ -3,7 +3,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
-from queue_manager import QueueConflict, QueueManager
+from backend.services.queue_manager import QueueConflict, QueueManager
 
 
 def evidence(key, text="", emotion="neutral", confidence=.9):

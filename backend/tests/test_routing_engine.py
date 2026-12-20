@@ -3,7 +3,7 @@ import unittest
 
 from route_call import MODEL_THRESHOLDS
 from routing_engine import route_call
-from semantic_risk import analyze_text
+from backend.algorithms.semantic_risk import analyze_text
 
 
 def route(emotion, confidence, text="", model="svm"):

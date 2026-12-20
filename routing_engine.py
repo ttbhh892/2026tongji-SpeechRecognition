@@ -10,7 +10,7 @@ from __future__ import annotations
 from math import isfinite
 from typing import Any
 
-from semantic_risk import analyze_text
+from backend.algorithms.semantic_risk import analyze_text
 
 
 RISK_PRIORS = {

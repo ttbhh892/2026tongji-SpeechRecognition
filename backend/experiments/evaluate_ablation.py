@@ -5,11 +5,15 @@ import json
 from pathlib import Path
 from collections import Counter
 
+if not __package__:
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 from emotion_trend import analyze_trend
 from route_call import MODEL_THRESHOLDS
 from routing_engine import route_call, PRIORITY_THRESHOLD, ATTENTION_THRESHOLD, WEIGHTS
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 METHODS = {
     "A": ("仅情绪", ["emotion"]),
     "B": ("仅语义", ["semantic"]),
