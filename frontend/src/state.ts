@@ -27,6 +27,7 @@ export const clock = (s: number) =>
 export const model = ref<Model>('svm')
 export const status = reactive({
   online: false,
+  connectedBefore: false,
   ready: false,
   asr: false,
   stream: false,
@@ -54,13 +55,14 @@ export async function refresh() {
   ])
   Object.assign(status, {
     online: health?.status === 'ok',
+    connectedBefore: status.connectedBefore || health?.status === 'ok',
     models: health?.models || { svm: false, cnn: false },
     stream: !!features?.stream,
     asr: !!features?.asr,
     ready: true,
   })
 }
-export function reasons(result: Result) {
+export function reasons(result: Pick<Result, 'routing'>) {
   return result.routing.reasons.map((line) =>
     line.replace(/angry|fearful|sad|neutral/g, (m) => names[m as Emotion]),
   )
@@ -68,16 +70,19 @@ export function reasons(result: Result) {
 export type Entry = {
   id: string
   since: number
-  result: Result
+  agent?: string
+  result: Pick<Result, 'routing' | 'transcript' | 'emotion_model'> & {
+    emotion_prediction: Pick<Result['emotion_prediction'], 'confidence' | 'emotion_zh' | 'emotion'>
+  }
   points: Point[]
   source: string
-  handled: boolean
+  handled?: boolean
 }
 let serial = 1000
 export function entry(result: Result, points: Point[], source: string, age = 0): Entry {
   return { id: 'ER-' + ++serial, since: Date.now() - age * 1000, result, points, source, handled: false }
 }
-export const queue = ref<Entry[]>(
+export const demoQueue = ref<Entry[]>(
   [cnn[0], svm[1], cnn[2]].map((c, i) =>
     entry(
       c.result,
@@ -113,8 +118,26 @@ export async function rescore(result: Result, points: Point[], waitSeconds = 0) 
   return (await response.json()) as { routing: Result['routing']; trend: CallTrend }
 }
 
-export function breakdown(result: Result) {
+export function breakdown(result: Pick<Result, 'routing'>) {
   const { emotion, semantic, trend, waiting } = result.routing.contributions
   const points = (n: number) => (100 * n).toFixed(1)
   return `情绪 ${points(emotion)} · 语义 ${points(semantic)} · 趋势 ${points(trend)} · 等待 ${points(waiting)}`
+}
+
+
+export const offlineDemo = () => status.ready && !status.connectedBefore
+export type QueueSnapshot = { waiting: Entry[]; serving: Entry[]; revision: number }
+export const agent = sessionStorage.getItem('emoroute-agent') ?? 'A-' + crypto.randomUUID().slice(0, 8)
+sessionStorage.setItem('emoroute-agent', agent)
+
+export async function queueRequest<T>(path = '', method = 'GET', body?: object): Promise<T> {
+  const response = await fetch('/api/queue' + path, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(8000),
+  })
+  const data = await response.json()
+  if (!response.ok) throw Error(typeof data.detail === 'string' ? data.detail : '队列请求失败')
+  return data
 }

@@ -27,14 +27,9 @@ class Call:
     ended_at: str | None = None
     segments: list[dict] = field(default_factory=list)
 
-    def finish(self):
-        if self.ended_at is None:
-            self.ended_at = timestamp()
-            self.touched = monotonic()
-
-
 class SessionManager:
-    def __init__(self, capacity=128, ttl=1800, max_segments=300):
+    def __init__(self, capacity=128, ttl=1800, max_segments=300, db=None):
+        self.db = db
         self.calls: dict[str, Call] = {}
         self.lock = Lock()
         self.capacity, self.ttl, self.max_segments = capacity, ttl, max_segments
@@ -43,6 +38,8 @@ class SessionManager:
         cutoff = monotonic() - self.ttl
         for key in list(self.calls):
             if self.calls[key].touched < cutoff:
+                if self.db and self.calls[key].ended_at is None:
+                    self.db.end(key, timestamp(), "interrupted")
                 del self.calls[key]
 
     def start(self, model: str, source: str) -> str:
@@ -54,7 +51,10 @@ class SessionManager:
                     raise CallConflict("并发通话已满")
                 del self.calls[min(ended, key=lambda k: self.calls[k].touched)]
             key = uuid4().hex
-            self.calls[key] = Call(model, source)
+            call = Call(model, source)
+            if self.db:
+                self.db.start(key, call)
+            self.calls[key] = call
             return key
 
     def _active(self, key, model, source, segment_id):
@@ -94,6 +94,8 @@ class SessionManager:
                 "confidence": prediction["confidence"], "probabilities": prediction["probabilities"],
                 "risk": risk, "trend": trend,
             }
+            if self.db:
+                self.db.segment(key, segment)
             call.segments.append(segment)
             call.touched = monotonic()
             return {**result, "routing": routing, "call_id": key, "segment_id": segment_id, "end_sec": end,
@@ -103,8 +105,12 @@ class SessionManager:
         with self.lock:
             self._prune()
             call = self.calls[key]
-            if finish:
-                call.finish()
+            if finish and call.ended_at is None:
+                ended_at = timestamp()
+                if self.db:
+                    self.db.end(key, ended_at)
+                call.ended_at = ended_at
+                call.touched = monotonic()
             return {
                 "call_id": key, "model": call.model, "source": call.source,
                 "status": "ended" if call.ended_at else "active",

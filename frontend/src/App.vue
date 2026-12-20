@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue'
-import { AudioLines, ListOrdered, ChartNoAxesCombined, RefreshCw } from 'lucide-vue-next'
+import { History, AudioLines, ListOrdered, ChartNoAxesCombined, RefreshCw } from 'lucide-vue-next'
 import { refresh, status, notice, toast } from './state'
 let timer: number
 onMounted(() => {
@@ -37,6 +37,7 @@ async function check() {
         <RouterLink to="/"><AudioLines />实时通话</RouterLink>
         <RouterLink to="/queue"><ListOrdered />客服队列</RouterLink>
         <RouterLink to="/analysis"><ChartNoAxesCombined />数据分析</RouterLink>
+        <RouterLink to="/history"><History />通话历史</RouterLink>
       </nav>
       <button class="status" @click="check" title="重新检测后端连接">
         <i class="dot" :class="{ ok: status.online }" />{{

@@ -36,3 +36,11 @@ torch_install_error.txt
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local SQLite call history and journal files
+*.sqlite3
+*.sqlite3-*
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*

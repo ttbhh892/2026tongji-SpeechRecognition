@@ -53,8 +53,12 @@ def route_call(
     *,
     trend: dict | None = None,
     wait_seconds: float = 0,
+    priority_threshold: float = PRIORITY_THRESHOLD,
+    apply_gate: bool = True,
 ) -> dict[str, Any]:
     """Fuse emotion confidence and transcript keywords into a route decision."""
+    if not ATTENTION_THRESHOLD < priority_threshold <= 1:
+        raise ValueError("priority threshold must exceed attention threshold and be at most 1")
     if not 0.0 < medium_threshold < high_threshold < 1.0:
         raise ValueError("Thresholds must satisfy 0 < medium < high < 1")
     emotion = str(prediction.get("emotion", ""))
@@ -73,9 +77,10 @@ def route_call(
     level = "low" if confidence < medium_threshold else "medium" if confidence < high_threshold else "high"
     # Missing history contributes zero. Never inflate a single model result by
     # redistributing missing weights to the remaining signals.
-    acoustic_risk = RISK_PRIORS[emotion] * confidence if level == "high" else 0.0
+    use_emotion = not apply_gate or level == "high"
+    acoustic_risk = RISK_PRIORS[emotion] * confidence if use_emotion else 0.0
     trend_risk = 0.0
-    if level == "high" and trend and trend["window_size"] >= 3:
+    if use_emotion and trend and trend["window_size"] >= 3:
         trend_risk = trend["score"]
         if not 0 <= trend_risk <= 1:
             raise ValueError("invalid trend score")
@@ -99,21 +104,21 @@ def route_call(
     elif text_risk:
         reasons.append("风险表达：" + "、".join(term for words in hits.values() for term in words))
 
-    if level == "low":
+    if apply_gate and level == "low":
         route = "manual_review"
         reasons.append("情绪置信度低，紧急人工复核" if urgent else "情绪置信度低，转人工复核")
     elif urgent:
         route = "priority_queue"
         reasons.append("紧急语义独立触发优先处理")
-    elif level == "medium":
+    elif apply_gate and level == "medium":
         route = "attention_queue"
         reasons.append("情绪置信度中等，提示关注")
-    elif fused_risk >= PRIORITY_THRESHOLD:
+    elif fused_risk >= priority_threshold:
         route = "priority_queue"
         reasons.append(f"融合评分 {fused_risk:.3f} 达到优先门槛")
     elif text_risk >= 0.70:
         route = "priority_queue"
-        reasons.append("高置信度下语义风险达到独立升级门槛")
+        reasons.append("高置信度下语义风险达到独立升级门槛" if apply_gate else "语义风险达到独立升级门槛")
     elif fused_risk >= ATTENTION_THRESHOLD:
         route = "attention_queue"
         reasons.append(f"融合评分 {fused_risk:.3f} 达到关注门槛")
@@ -138,7 +143,7 @@ def route_call(
         "trend_risk": round(trend_risk, 6),
         "wait_seconds": wait_seconds,
         "waiting_risk": round(inputs["waiting"], 6),
-        "score_thresholds": {"attention": ATTENTION_THRESHOLD, "priority": PRIORITY_THRESHOLD},
+        "score_thresholds": {"attention": ATTENTION_THRESHOLD, "priority": priority_threshold},
         "acoustic_risk": round(acoustic_risk, 6),
         "low_confidence": level == "low",
         "reasons": reasons,

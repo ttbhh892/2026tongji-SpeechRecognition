@@ -10,6 +10,7 @@ const router = createRouter({
   routes: [
     { path: '/', component: Call },
     { path: '/queue', component: Queue },
+    { path: '/history', component: () => import('./History.vue') },
     { path: '/analysis', component: () => import('./Analysis.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

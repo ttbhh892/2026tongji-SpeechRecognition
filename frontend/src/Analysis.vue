@@ -5,6 +5,7 @@ import { init, use, type ECharts } from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import { TooltipComponent, GridComponent, LegendComponent } from 'echarts/components'
 import { SVGRenderer } from 'echarts/renderers'
+import Experiments from './Experiments.vue'
 import svm from '../../results/svm/metrics.json'
 import cnn from '../../results/cnn/metrics.json'
 import curves from '../../results/routing/threshold_sensitivity.json'
@@ -14,7 +15,8 @@ const model = ref<Model>('svm')
 const models = { svm, cnn }
 const stats = computed(() => models[model.value].test_overall)
 const results = computed(() => curves.models[model.value].threshold_results)
-const level = ref(2)
+const defaultIndex = () => results.value.findIndex((r) => r.threshold === (model.value === 'svm' ? .50 : .70))
+const level = ref(defaultIndex())
 const item = computed(() => results.value[level.value])
 declare const __REVIEW__: Record<Model, number>
 const review = computed(() => __REVIEW__[model.value])
@@ -62,7 +64,7 @@ onMounted(() => {
   draw()
 })
 watch(model, () => {
-  level.value = model.value === 'svm' ? 2 : 6
+  level.value = defaultIndex()
   draw()
 })
 onActivated(() => chart?.resize())
@@ -117,7 +119,7 @@ onUnmounted(() => {
       </div>
     </section>
     <section class="card">
-      <h2><ChartSpline />升级阈值实验</h2>
+      <h2><ChartSpline />单情绪置信度实验</h2>
       <div ref="container" style="height: 265px"></div>
       <label class="row"
         >升级阈值
@@ -173,4 +175,5 @@ onUnmounted(() => {
       0.40 的样本计算，与升级阈值独立，未统计实际人工操作。
     </p>
   </section>
+  <Experiments />
 </template>

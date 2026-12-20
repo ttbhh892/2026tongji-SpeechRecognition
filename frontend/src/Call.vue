@@ -31,7 +31,9 @@ import {
   colors,
   names,
   entry,
-  queue,
+  demoQueue,
+  offlineDemo,
+  queueRequest,
   toast,
   request,
   rescore,
@@ -64,6 +66,8 @@ const recording = ref(false)
 const busy = ref('')
 const error = ref('')
 const sent = ref('')
+const ticket = ref('')
+let submissionId = ''
 const speed = ref(1)
 const file = ref<File>()
 const live = ref(false)
@@ -95,6 +99,8 @@ const sampling = ref(false)
 const corrected = ref(false)
 
 function reset() {
+  ticket.value = ''
+  submissionId = ''
   trend.value = undefined
   callId.value = ''
   version++
@@ -229,6 +235,7 @@ async function sampleTrend(data: Float32Array, id: number) {
   try {
     key = (await request('calls?model=' + model.value, new FormData())).call_id
     if (id !== version) return
+    callId.value = key
     for (let i = 1; i <= count; i++) {
       const end = Math.floor((data.length * i) / count)
       const start = Math.max(Math.floor((data.length * (i - 1)) / count), end - 64000)
@@ -248,7 +255,7 @@ async function sampleTrend(data: Float32Array, id: number) {
       }
     }
   } catch {
-    if (version === id) toast('分段分析中断，已保留整段分析结果')
+    if (version === id) toast('分段分析中断，继续整段分析')
   } finally {
     if (key) await request('calls/' + key + '/end', new FormData()).catch(() => null)
     if (version === id) sampling.value = false
@@ -275,7 +282,11 @@ async function analyze(auto = false) {
     }
     busy.value = '正在分析'
     form.append('transcript', text.value)
+    if (!points.value.length && mono && !sampling.value) await sampleTrend(mono, version)
+    const summary = submissionId || callId.value
+    if (summary) form.append('summary_id', summary)
     const response = (await request('analyze', form)) as Result
+    callId.value = response.call_id ?? callId.value
     if (!response.routing || !response.emotion_prediction) throw Error('分析接口响应不完整')
     result.value = response
     if (points.value.length <= 1)
@@ -285,7 +296,6 @@ async function analyze(auto = false) {
           values: response.emotion_prediction.probabilities,
         },
       ]
-    if (points.value.length === 1 && mono && !sampling.value) await sampleTrend(mono, version)
     if (points.value.length >= 3) {
       try {
         const updated = await rescore(response, points.value)
@@ -382,16 +392,39 @@ async function stop() {
   if (status.online) await analyze(true)
   else error.value = '后端离线，录音已保留在当前页面，可连接后重试。'
 }
-function enqueue() {
+async function enqueue() {
   if (sent.value) {
     router.push('/queue')
     return
   }
-  if (!result.value) return
-  const row = entry(result.value, points.value, (preset.value >= 0 ? '预设 · ' : '') + title.value)
-  queue.value.push(row)
-  sent.value = row.id
-  toast(row.id + ' 已加入客服队列')
+  if (!result.value || frozen.value) return
+  const source = (preset.value >= 0 ? '预设 · ' : '') + title.value
+  if (offlineDemo()) {
+    const row = entry(result.value, points.value, source)
+    demoQueue.value.push(row)
+    sent.value = row.id
+    toast('仅加入本页离线演示队列')
+    return
+  }
+  const r = result.value
+  submissionId ||= callId.value || crypto.randomUUID()
+  busy.value = '同步队列'
+  try {
+    const row = await queueRequest<{ id: string }>(
+      ticket.value ? '/' + ticket.value : '/join', ticket.value ? 'PUT' : 'POST',
+      {
+        call_id: submissionId, source, points: points.value,
+        emotion_model: r.emotion_model, transcript: r.transcript,
+        emotion: r.emotion_prediction.emotion, confidence: r.emotion_prediction.confidence,
+      },
+    )
+    toast(row.id + (ticket.value ? ' 已更新排队结果' : ' 已加入客服队列'))
+    ticket.value = sent.value = row.id
+  } catch (e) {
+    toast(e instanceof Error ? e.message : '入队失败，请重试')
+  } finally {
+    busy.value = ''
+  }
 }
 async function copy(value: string) {
   try {
@@ -585,7 +618,7 @@ function edit() {
         <p v-if="result" class="reason">{{ reasons(result).join('，') }}</p>
         <p v-else class="placeholder">{{ busy || '等待通话分析结果' }}</p>
         <button class="btn primary wide" :disabled="!result || frozen || editing" @click="enqueue">
-          <Headphones />{{ sent ? '查看客服队列' : '加入客服队列' }}<ChevronRight />
+          <Headphones />{{ sent ? '查看客服队列' : ticket ? '更新排队结果' : offlineDemo() ? '加入离线演示队列' : '加入客服队列' }}<ChevronRight />
         </button>
       </section>
       <section class="card">
