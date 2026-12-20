@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import io
+import logging
 import tempfile
+import wave
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
+import asr_service
+from session_manager import CallConflict, SessionManager
 from route_call import MODEL_THRESHOLDS
 from routing_engine import route_call
 
@@ -22,6 +29,7 @@ MODEL_PATHS = {
 }
 ALLOWED_SUFFIXES = {".wav", ".flac", ".ogg", ".aiff", ".aif"}
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+sessions = SessionManager()
 
 
 app = FastAPI(
@@ -110,28 +118,19 @@ def health() -> dict:
     }
 
 
-@app.post("/api/analyze")
-async def analyze(
-    audio: Annotated[UploadFile, File(description="Customer-service audio recording")],
-    transcript: Annotated[str, Form()] = "",
-    emotion_model: Annotated[str, Form()] = "zh_svm",
-    medium_threshold: Annotated[float | None, Form()] = None,
-    high_threshold: Annotated[float | None, Form()] = None,
-) -> dict:
-    if emotion_model not in MODEL_PATHS:
-        raise HTTPException(status_code=400, detail="emotion_model must be 'zh_svm', 'svm', or 'cnn'")
+@app.get("/api/features")
+def features() -> dict:
+    return {"asr": asr_service.available(), "stream": True}
+
+
+@asynccontextmanager
+async def uploaded_audio(audio: UploadFile):
     suffix = Path(audio.filename or "audio.wav").suffix.lower()
     if suffix not in ALLOWED_SUFFIXES:
         raise HTTPException(
             status_code=415,
             detail=f"Unsupported audio type. Accepted: {', '.join(sorted(ALLOWED_SUFFIXES))}",
         )
-
-    defaults = MODEL_THRESHOLDS[emotion_model]
-    medium = defaults["medium"] if medium_threshold is None else medium_threshold
-    high = defaults["high"] if high_threshold is None else high_threshold
-    if not 0.0 < medium < high < 1.0:
-        raise HTTPException(status_code=422, detail="Thresholds must satisfy 0 < medium < high < 1")
 
     temporary_path: Path | None = None
     try:
@@ -146,21 +145,143 @@ async def analyze(
         if total_bytes == 0:
             raise HTTPException(status_code=400, detail="Uploaded audio is empty")
 
-        return await run_in_threadpool(
-            analyze_recording,
-            temporary_path,
-            transcript.strip(),
-            emotion_model,
-            medium,
-            high,
-        )
-    except HTTPException:
-        raise
+        yield temporary_path
     except FileNotFoundError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(503, "模型文件不可用") from exc
     except (ValueError, RuntimeError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(400, "分析失败，请检查音频和模型") from exc
     finally:
         await audio.close()
         if temporary_path is not None:
             temporary_path.unlink(missing_ok=True)
+
+
+async def recognize(path: Path) -> str:
+    if not asr_service.available():
+        raise HTTPException(503, "未安装 Whisper 或未配置本地权重")
+    return await run_in_threadpool(asr_service.transcribe, path)
+
+
+@app.post("/api/transcribe")
+async def transcribe_upload(audio: UploadFile) -> dict:
+    async with uploaded_audio(audio) as path:
+        return {"transcript": await recognize(path)}
+
+
+def session_operation(operation, *args):
+    try:
+        return operation(*args)
+    except KeyError as exc:
+        raise HTTPException(404, "通话不存在或已过期") from exc
+    except CallConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@app.post("/api/calls", status_code=201)
+async def start_call(model: str = "svm"):
+    if model not in MODEL_PATHS:
+        raise HTTPException(400, "未知情绪模型")
+    key = session_operation(sessions.start, model, "upload")
+    return sessions.snapshot(key)
+
+
+@app.get("/api/calls/{call_id}")
+async def get_call(call_id: str):
+    return session_operation(sessions.snapshot, call_id)
+
+
+@app.post("/api/calls/{call_id}/end")
+async def end_call(call_id: str):
+    return session_operation(sessions.snapshot, call_id, True)
+
+
+@app.post("/api/analyze")
+async def analyze(
+    audio: Annotated[UploadFile, File(description="Customer-service audio recording")],
+    transcript: Annotated[str, Form()] = "",
+    asr: Annotated[bool, Form()] = False,
+    emotion_model: Annotated[str, Form()] = "zh_svm",
+    medium_threshold: Annotated[float | None, Form()] = None,
+    high_threshold: Annotated[float | None, Form()] = None,
+    call_id: Annotated[str | None, Form()] = None,
+    segment_id: Annotated[int | None, Form(ge=1)] = None,
+    end_sec: Annotated[float | None, Form(gt=0, allow_inf_nan=False)] = None,
+) -> dict:
+    if (call_id is None) != (segment_id is None) or (end_sec is not None and not call_id):
+        raise HTTPException(422, "请同时提供 call_id 和 segment_id")
+    if call_id is not None:
+        session_operation(sessions.validate, call_id, emotion_model, "upload", segment_id)
+    if emotion_model not in MODEL_PATHS:
+        raise HTTPException(status_code=400, detail="emotion_model must be 'zh_svm', 'svm', or 'cnn'")
+    defaults = MODEL_THRESHOLDS[emotion_model]
+    medium = defaults["medium"] if medium_threshold is None else medium_threshold
+    high = defaults["high"] if high_threshold is None else high_threshold
+    if not 0.0 < medium < high < 1.0:
+        raise HTTPException(status_code=422, detail="Thresholds must satisfy 0 < medium < high < 1")
+
+    async with uploaded_audio(audio) as path:
+        text = transcript.strip()
+        if asr and not text:
+            text = await recognize(path)
+        result = await run_in_threadpool(analyze_recording, path, text, emotion_model, medium, high)
+        if call_id is None:
+            return result
+        return session_operation(sessions.append, call_id, emotion_model, "upload", segment_id, result, end_sec)
+
+
+def valid_segment(data: bytes) -> bool:
+    """Accept 0.2–10 seconds of mono 16 kHz, 16-bit PCM."""
+    try:
+        with wave.open(io.BytesIO(data), "rb") as wav:
+            frames = wav.getnframes()
+            return (
+                wav.getnchannels() == 1 and wav.getsampwidth() == 2
+                and wav.getframerate() == 16000 and 3200 <= frames <= 160000
+                and len(wav.readframes(frames)) == frames * 2
+            )
+    except (wave.Error, EOFError, ValueError):
+        return False
+
+
+def segment(content: bytes, model: str, use_asr: bool) -> dict:
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "part.wav"
+        path.write_bytes(content)
+        text = asr_service.transcribe(path) if use_asr else ""
+        limits = MODEL_THRESHOLDS[model]
+        return analyze_recording(path, text, model, limits["medium"], limits["high"])
+
+
+@app.websocket("/api/stream")
+async def stream(ws: WebSocket, model: str = "svm", asr: bool = True):
+    origin = urlsplit(ws.headers.get("origin", ""))
+    if origin.hostname not in ("127.0.0.1", "localhost", "::1", ws.url.hostname) or model not in MODEL_PATHS:
+        return await ws.close(code=1008)
+    await ws.accept()
+    try:
+        key = sessions.start(model, "stream")
+    except CallConflict:
+        return await ws.close(code=1013, reason="too many calls")
+    number = 0
+    use_asr = asr and asr_service.available()
+    try:
+        while True:
+            message = await ws.receive()
+            if message["type"] == "websocket.disconnect":
+                return
+            data = message.get("bytes")
+            if data is None or len(data) > 320_044 or not valid_segment(data):
+                return await ws.close(code=1003, reason="expected 16 kHz mono PCM16 WAV")
+            result = await run_in_threadpool(segment, data, model, use_asr)
+            number += 1
+            await ws.send_json(sessions.append(key, model, "stream", number, result))
+    except WebSocketDisconnect:
+        return
+    except (KeyError, CallConflict):
+        await ws.close(code=1008, reason="call expired or ended")
+    except (Exception, SystemExit):
+        logging.getLogger(__name__).exception("Segment analysis failed")
+        await ws.close(code=1011, reason="segment analysis failed")
+    finally:
+        with suppress(KeyError):
+            sessions.snapshot(key, finish=True)

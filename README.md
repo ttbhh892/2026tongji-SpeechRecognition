@@ -61,7 +61,7 @@ D:\26autumn\speechrecognition\.venv
   --output ".\results\routing\demo_route.json"
 ```
 
-不提供 `transcript` 时，系统只使用语音情绪和置信度进行路由。文本目前由前端、人工或其他语音转写模块提供，本模块不负责自动语音转写。
+不提供 `transcript` 时，系统只使用语音情绪和置信度进行路由。命令行支持手动传入文本，后端接口还支持 Whisper 自动转写。
 
 ### 仅进行情绪识别
 
@@ -71,12 +71,36 @@ D:\26autumn\speechrecognition\.venv
 
 返回情绪类别、四类概率、置信度等级以及是否建议人工关注。
 
+## 通话会话与情绪趋势
+
+每个 WebSocket 连接对应一通电话。每段分析结果包含 `call_id`、从 1 开始的 `segment_id`、`end_sec`、`emotion_risk` 和 `trend`。正常断开或异常关闭都会结束会话，重新连接会创建新会话。
+
+按文件分段提交时，依次调用以下接口。
+
+1. `POST /api/calls?model=svm` 创建会话，保存返回的 `call_id`。可选模型为 svm、cnn、zh_svm。
+2. `POST /api/analyze` 在音频表单中附加相同的 `emotion_model`、`call_id` 和递增的 `segment_id`。默认连续计时，抽样窗口可用 `end_sec` 指定原录音中的结束秒数。每段可提供文本或使用 `asr=true`。整段复核时省略会话字段，避免重复计数。
+3. `GET /api/calls/{call_id}` 查询起止时间、状态、分段转写、情绪概率、置信度、时间范围及趋势。
+4. `POST /api/calls/{call_id}/end` 结束会话，可重复调用。编号重复、乱序、时间重叠、模型不匹配或向已结束的会话追加片段会返回 409。未知或已清理的会话返回 404。
+
+单段风险为四类概率与风险权重的加权和，中性 0、悲伤 0.35、紧张 0.8、愤怒 1。最近最多 5 段从旧到新按 1 到 n 加权平均得到 `trend.score`，`delta` 为窗口末段减首段的风险差。该分值仅描述近期情绪风险，不是分类置信度，也不直接改变当前路由。
+
+不足 3 段时返回“片段不足”。首尾变化至少 0.15、反向波动不超过 0.05，且倒数第二段相对首段已有至少 0.05 的同向变化，才判定“持续恶化”或“逐渐缓和”。其余情况按最近 3 段均不低于 0.65、窗口极差至少 0.15、其他情况依次判为“持续负面”“短暂波动”“平稳”。这些初始阈值尚待中文客服测试集校准。
+
+仅限本地单进程演示。会话保存在内存中，不留存音频。最多 128 个会话，每通最多 300 段。空闲 30 分钟后在后续访问时清理，容量不足时优先淘汰最早结束的会话。重启后历史清空。查询包含转写文本，未配置身份认证，请仅监听本机。
+
 ## 启动后端 API
+
+在仓库根目录使用项目虚拟环境安装 `requirements-api.txt`。Whisper 按 small、base、tiny 的顺序读取 `~/.cache/whisper/` 下的本地 .pt 文件，也可在启动前设置 `$env:EMOROUTE_WHISPER` 指定权重路径。首次转写时才加载模型。
+
+- `GET /api/features` 返回布尔字段 `asr` 和 `stream`，用于检查 Whisper 包和权重是否存在、分段接口是否启用。
+- `POST /api/transcribe` 以 multipart 字段 `audio` 上传录音，返回 `{"transcript":"..."}`。没有可用权重时返回 503。
+- `WS /api/stream?model=svm&asr=true` 每条二进制消息发送独立的 16 kHz 单声道 PCM16 WAV，建议 4 秒，支持 0.2 至 10 秒，最大 320044 字节。按片段顺序返回与分析接口一致的 JSON。关闭 ASR 或缺少权重时仅分析情绪。浏览器来源须为本机或同主机。错误音频关闭码为 1003，来源或模型不符为 1008。
+- `frontend.server:app` 兼容原启动命令，并在存在 `frontend/dist` 时提供静态页面。
 
 启动服务：
 
 ```powershell
-..\.venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000 --reload
+.\.venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 可访问：
@@ -100,6 +124,7 @@ curl.exe -X POST "http://127.0.0.1:8000/api/analyze" `
 | `audio` | 是 | WAV、FLAC、OGG、AIFF 音频，最大 25 MB |
 | `emotion_model` | 否 | `zh_svm`、`svm` 或 `cnn`，默认 `zh_svm` |
 | `transcript` | 否 | 通话转写文本，可用于关键词融合 |
+| `asr` | 否 | 默认为 false。设为 true 且未提供非空文本时自动转写，缺少模型时返回 503 |
 | `medium_threshold` | 否 | 覆盖模型的中置信度门槛 |
 | `high_threshold` | 否 | 覆盖模型的高置信度门槛 |
 

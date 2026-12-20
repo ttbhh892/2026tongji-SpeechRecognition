@@ -1,5 +1,7 @@
 """Run from repository root: python -m unittest discover -s frontend/tests -v."""
+import io
 import json
+import wave
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -7,10 +9,19 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+import api
 from frontend import server
 from routing_engine import route_call
 
 root = Path(__file__).resolve().parents[1]
+
+
+def prediction(anger):
+    return {"transcript": "您好", "emotion_prediction": {
+        "probabilities": dict(neutral=1-anger, sad=0, angry=anger, fearful=0),
+        "duration_sec": 4, "emotion": "angry" if anger > .5 else "neutral",
+        "confidence": max(anger, 1-anger),
+    }}
 
 
 class IntegrationTests(unittest.TestCase):
@@ -21,7 +32,8 @@ class IntegrationTests(unittest.TestCase):
         self.client.close()
 
     def test_presets_match_router(self):
-        for model, thresholds in server.MODEL_THRESHOLDS.items():
+        for model in ("svm", "cnn"):
+            thresholds = api.MODEL_THRESHOLDS[model]
             cases = json.loads((root / "src" / f"{model}.json").read_text(encoding="utf8"))
             self.assertEqual(len(cases), 3)
             for index, item in enumerate(cases):
@@ -39,28 +51,84 @@ class IntegrationTests(unittest.TestCase):
         for path in ("/api/analyze", "/api/transcribe"):
             response = self.client.post(path, files={"audio": ("test.txt", b"bad")})
             self.assertEqual(response.status_code, 415)
-        with patch.object(server, "features", return_value={"asr": True}):
+        with patch.object(api.asr_service, "available", return_value=True):
             response = self.client.post("/api/transcribe", files={"audio": ("test.wav", b"")})
             self.assertEqual(response.status_code, 400)
 
     def test_transcript_and_cleanup(self):
-        with patch.object(server, "features", return_value={"asr": True}), \
-             patch.object(server, "transcribe", return_value="退款") as recognize:
+        with patch.object(api.asr_service, "available", return_value=True), \
+             patch.object(api.asr_service, "transcribe", return_value="退款") as recognize:
             response = self.client.post("/api/transcribe", files={"audio": ("test.wav", b"RIFF")})
             self.assertEqual(response.json(), {"transcript": "退款"})
             self.assertFalse(recognize.call_args.args[0].exists())
 
+    def test_main_backend(self):
+        self.assertIs(server.app, api.app)
+        with patch.object(api.asr_service, "available", return_value=False):
+            self.assertEqual(self.client.get("/api/features").json(), {"asr": False, "stream": True})
+            response = self.client.post("/api/transcribe", files={"audio": ("test.wav", b"audio")})
+            self.assertEqual(response.status_code, 503)
+
+    def test_analyze_opt_in_and_manual_override(self):
+        with (patch.object(api.asr_service, "available", return_value=True),
+              patch.object(api.asr_service, "transcribe", return_value="退款") as recognize,
+              patch.object(api, "analyze_recording", return_value={}) as analyze):
+            for form, expected in [({}, ""), ({"asr": "true"}, "退款"),
+                                   ({"asr": "true", "transcript": "人工校正"}, "人工校正")]:
+                response = self.client.post("/api/analyze", data=form, files={"audio": ("a.wav", b"audio")})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(analyze.call_args.args[1], expected)
+            recognize.assert_called_once()
+
+    def test_upload_session(self):
+        key = self.client.post("/api/calls?model=svm").json()["call_id"]
+        path = "/api/calls/" + key
+
+        def submit(number, **extra):
+            form = dict(emotion_model="svm", call_id=key, segment_id=number)
+            return self.client.post("/api/analyze", data={**form, **extra}, files={"audio": ("x.wav", b"x")})
+
+        with patch.object(api, "analyze_recording", return_value=prediction(.4)):
+            self.assertEqual(submit(1, emotion_model="cnn").status_code, 409)
+            self.assertEqual(submit(1, end_sec=10).status_code, 200)
+            self.assertEqual(submit(1).status_code, 409)
+            self.assertEqual(submit(2, end_sec=11).status_code, 409)
+            self.assertEqual(submit(2, end_sec=18).status_code, 200)
+            ended = self.client.post(path + "/end").json()
+            self.assertEqual(ended["status"], "ended")
+            self.assertEqual(ended["segments"][1]["start_sec"], 14)
+            self.assertEqual(submit(3).status_code, 409)
+            self.assertEqual(self.client.get(path).json(), ended)
+            self.assertEqual(self.client.get("/api/calls/unknown").status_code, 404)
+
     def test_stream_protocol(self):
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as wav:
+            wav.setparams((1, 2, 16000, 0, "NONE", ""))
+            wav.writeframes(bytes(128000))
+        data = buffer.getvalue()
         headers = {"origin": "http://localhost:5173"}
-        with patch.object(server, "segment", return_value={"transcript": "您好"}) as segment:
+        with patch.object(api, "segment", side_effect=[prediction(a) for a in (.1, .4, .8)]) as segment:
             with self.client.websocket_connect("/api/stream?model=cnn&asr=false", headers=headers) as ws:
-                ws.send_bytes(b"RIFFtest")
-                self.assertEqual(ws.receive_json(), {"transcript": "您好"})
-                segment.assert_called_once_with(b"RIFFtest", "cnn", False)
-                ws.send_bytes(b"wrong")
+                ws.send_bytes(data)
+                first = ws.receive_json()
+                self.assertEqual(first["transcript"], "您好")
+                self.assertEqual(first["segment_id"], 1)
+                segment.assert_called_once_with(data, "cnn", False)
+                for number in [2, 3]:
+                    ws.send_bytes(data)
+                    current = ws.receive_json()
+                    self.assertEqual(current["call_id"], first["call_id"])
+                    self.assertEqual(current["segment_id"], number)
+                self.assertEqual(current["trend"]["state"], "worsening")
+                ws.send_bytes(data[:-10])
                 with self.assertRaises(WebSocketDisconnect) as closed:
                     ws.receive_json()
                 self.assertEqual(closed.exception.code, 1003)
+
+        saved = self.client.get("/api/calls/" + first["call_id"]).json()
+        self.assertEqual(saved["status"], "ended")
+        self.assertEqual(len(saved["segments"]), 3)
 
     def test_stream_rejects_foreign_site(self):
         with self.assertRaises(WebSocketDisconnect) as closed:

@@ -4,7 +4,13 @@ import cnn from './cnn.json'
 
 export const samples = { svm, cnn }
 export type Model = keyof typeof samples
-export type Result = (typeof svm)[number]['result']
+export type CallTrend = { label: string; score: number; state: string; window_size: number }
+export type Result = (typeof svm)[number]['result'] & {
+  call_id?: string
+  segment_id?: number
+  end_sec?: number
+  trend?: CallTrend
+}
 export type Point = (typeof svm)[number]['points'][number]
 export type Emotion = keyof Point['values']
 export const emotions: Emotion[] = ['neutral', 'angry', 'sad', 'fearful']

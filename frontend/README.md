@@ -28,8 +28,8 @@ npm --prefix frontend run build
 
 打开 http://127.0.0.1:8000/ 。已安装依赖并完成构建后，只需重复最后一行。修改前端源码后重新构建并刷新浏览器。开发时也可以将 Python 服务和 Vite 一起运行，由 Vite 代理 HTTP 和 WebSocket。不要同时在 8000 端口运行两个 API 服务。
 
-- 本地联调入口复用仓库已有的 `api:app`，保留原来的单段分析与路由逻辑。在此基础上增加可选转写、WebSocket 和静态文件服务。单独运行原版 `api:app` 时只能整段分析和手工输入文字。
-- 默认优先查找 `~/.cache/whisper/small.pt`，再查找 `base.pt`。可在启动前设置 `$env:EMOROUTE_WHISPER='D:\models\base.pt'`。未配置权重时可手动转写。首次使用需等待模型加载，普通电脑可能无法跟上每个片段的录制速度。
+- 两个入口共享同一个 FastAPI 应用。使用 `api:app` 启动后端，使用 `frontend.server:app` 可同时托管已构建的前端。
+- 默认优先查找 `~/.cache/whisper/small.pt`，再依次查找 `base.pt` 和 `tiny.pt`。可在启动前设置 `$env:EMOROUTE_WHISPER='D:\models\base.pt'`。未配置权重时可手动转写。首次使用需等待模型加载，普通电脑可能无法跟上每个片段的录制速度。
 - 麦克风需要 localhost、127.0.0.1 或 HTTPS，推荐 Chrome 或 Edge。只使用授权录音。使用联调入口时，音频在本机推理，浏览器仅在当前会话内保存队列。刷新会重置队列。
 - Windows 下若 npm 安装遇到 esbuild 的 EBUSY，请等待占用释放后重试。若 openSMILE 仍提示 ASCII 编码错误，请在仅含英文和数字的目录创建虚拟环境。
 
@@ -44,13 +44,13 @@ npm --prefix frontend run build
 
 | 接口 | 约定 |
 | --- | --- |
-| GET /api/health | 原后端，检查模型文件与上传限制 |
-| POST /api/analyze | 原后端，multipart 字段 audio、emotion_model、transcript，默认使用各模型的门槛 |
-| GET /api/features | 联调扩展，返回 asr 和 stream 是否可用 |
-| POST /api/transcribe | 联调扩展，multipart 字段 audio，返回 transcript |
-| WS /api/stream?model=svm&asr=true | 联调扩展，每条二进制消息是独立的 16 kHz 单声道 16 位 PCM WAV，每段返回一条与 analyze 同结构的 JSON |
+| GET /api/health | 检查模型文件与上传限制 |
+| POST /api/analyze | multipart 字段 audio、emotion_model、transcript，默认使用各模型的门槛 |
+| GET /api/features | 返回 asr 和 stream 是否可用 |
+| POST /api/transcribe | multipart 字段 audio，返回 transcript |
+| WS /api/stream?model=svm&asr=true | 每条二进制消息是独立的 16 kHz 单声道 16 位 PCM WAV，每段返回一条与 analyze 同结构的 JSON |
 
-- 录音上限 10 分钟。实时通道异常或积压时保留本地音频，停止时走整段请求。趋势为各段情绪概率，上传文件取至多 8 个窗口，不将分段趋势额外合入后端风险评分。
+- 录音上限 10 分钟。每次实时连接独立记录通话，停止时会补发至少 0.2 秒的尾段并最多等候 8 秒。通道中断时回退为整段分析。上传文件通过 `/api/calls` 建立会话，最多抽取 8 个窗口分析情绪，转写仍使用整段音频。趋势栏从第 3 段开始展示近期情绪风险，悬停可查看通话编号。趋势暂不改变路由。
 - 路由结果与风险词直接取自后端，人工关注是附加标记。当前队列为单浏览器模拟，按后端路由等级、风险评分、等待时间排序，没有跨客服同步或数据库写入。接入正式队列接口时可替换 `src/state.ts` 中的队列数据源。
 - 三条预设语音由 Windows 中文语音合成，未包含真实用户信息。SVM 对这组同声线合成音频均预测为愤怒，不能用来证明中文通话识别准确率。预设队列混合两套模型结果，显示对应模型名。
 - 实验指标由 `results/{svm,cnn}/metrics.json`、`predictions.csv` 和 `results/routing/threshold_sensitivity.json` 生成。当前 SVM 准确率为 534/786（67.94%），Macro-F1 为 67.24%，与根目录 README 的旧数字有差异。

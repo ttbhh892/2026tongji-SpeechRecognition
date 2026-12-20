@@ -49,6 +49,8 @@ const snapshot = ref(false)
 const title = ref('')
 const result = ref<Result>()
 const points = ref<Point[]>([])
+const trend = ref<Result['trend']>()
+const callId = ref('')
 const text = ref('')
 const editing = ref(false)
 const source = ref('')
@@ -80,6 +82,8 @@ const sampling = ref(false)
 const corrected = ref(false)
 
 function reset() {
+  trend.value = undefined
+  callId.value = ''
   version++
   sampling.value = false
   mono = undefined
@@ -140,6 +144,8 @@ async function example(i: number) {
 }
 onMounted(() => example(0))
 watch(model, () => {
+  trend.value = undefined
+  callId.value = ''
   if (preset.value >= 0 && !corrected.value) example(preset.value)
   else {
     version++
@@ -206,21 +212,32 @@ async function sampleTrend(data: Float32Array, id: number) {
   if (count < 2) return
   sampling.value = true
   const sampled: Point[] = []
+  let key = ''
   try {
+    key = (await request('calls?model=' + model.value, new FormData())).call_id
+    if (id !== version) return
     for (let i = 1; i <= count; i++) {
       const end = Math.floor((data.length * i) / count)
       const start = Math.max(Math.floor((data.length * (i - 1)) / count), end - 64000)
       const form = new FormData()
       form.append('audio', wav(data.subarray(start, end)))
+      form.append('call_id', key)
+      form.append('segment_id', String(i))
+      form.append('end_sec', String(end / 16000))
       form.append('emotion_model', model.value)
       const response = (await request('analyze', form)) as Result
       if (version !== id) return
       sampled.push({ time: end / 16000, values: response.emotion_prediction.probabilities })
-      if (i >= 2) points.value = [...sampled]
+      if (i >= 2) {
+        points.value = [...sampled]
+        trend.value = response.trend
+        callId.value = key
+      }
     }
   } catch {
     if (version === id) toast('分段分析中断，已保留整段分析结果')
   } finally {
+    if (key) await request('calls/' + key + '/end', new FormData()).catch(() => null)
     if (version === id) sampling.value = false
   }
 }
@@ -294,7 +311,9 @@ async function start() {
         model.value,
         status.asr,
         (r) => {
-          const time = (points.value.length + 1) * 4
+          const time = r.end_sec ?? (points.value.length + 1) * 4
+          trend.value = r.trend
+          callId.value = r.call_id ?? ''
           points.value.push({ time, values: r.emotion_prediction.probabilities })
           text.value += r.transcript
           result.value = r
@@ -315,7 +334,14 @@ async function stop() {
   busy.value = '保存录音'
   await cleanup()
   cleanup = undefined
-  socket?.close()
+  if (live.value && length % 64000 >= 3200)
+    socket?.send(buffer.slice(length - (length % 64000), length))
+  const complete = await socket?.finish()
+  if (!live.value || !complete) {
+    points.value = []
+    trend.value = undefined
+    callId.value = ''
+  }
   socket = undefined
   recording.value = false
   position.value = 0
@@ -504,7 +530,11 @@ function edit() {
       <section class="card trend">
         <div class="row">
           <h2><Activity />情绪趋势</h2>
-          <small>{{ sampling ? '分段分析中' : '情绪概率' }} · {{ points.length }} 个片段</small>
+          <small :title="callId ? '通话编号 ' + callId : ''">
+            {{ trend?.label ?? (sampling ? '分段分析中' : '情绪概率') }}
+            <template v-if="trend && trend.window_size >= 3"> · 风险 {{ percent(trend.score) }}</template>
+            · {{ points.length }} 个片段
+          </small>
         </div>
         <Trend :points="points" />
       </section>

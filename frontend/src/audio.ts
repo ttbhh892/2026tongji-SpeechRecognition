@@ -79,11 +79,14 @@ export function connect(model: Model, asr: boolean, receive: (r: Result) => void
   const ws = new WebSocket(url)
   let pending = 0,
     closed = false
+  let drained: (() => void) | undefined
   ws.onmessage = (event) => {
     pending--
     receive(JSON.parse(event.data))
+    if (pending === 0) drained?.()
   }
   ws.onclose = () => {
+    drained?.()
     if (!closed) fallback()
   }
   const close = () => {
@@ -93,6 +96,19 @@ export function connect(model: Model, asr: boolean, receive: (r: Result) => void
   }
   return {
     close,
+    async finish() {
+      if (pending && !closed) {
+        await new Promise<void>((resolve) => {
+          const timer = window.setTimeout(resolve, 8000)
+          drained = () => {
+            clearTimeout(timer)
+            resolve()
+          }
+        })
+      }
+      close()
+      return pending === 0
+    },
     send(data: Float32Array) {
       if (ws.readyState === 1 && pending < 4) {
         ws.send(wav(data))
