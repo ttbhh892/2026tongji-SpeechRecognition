@@ -1,0 +1,67 @@
+# EmoRoute 前端与本地联调
+
+Vue 3、TypeScript、Vue Router、ECharts 与 Web Audio API。下列命令在仓库根目录的 PowerShell 中执行。默认服务只监听本机。
+
+## 预览三个页面
+
+需要 Node.js 20.19 或以上版本、npm。保留仓库的 `results/` 目录，构建时会读取其中的实验数据。
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+打开 Vite 打印的地址，通常是 http://localhost:5173 。不启动 Python 也可以播放预设案例、切换模型查看预计算结果、模拟接入和查看实验。此时上传、录音可在当前页预览，无法做新的推理。
+
+## 完整运行
+
+需要 Python 3.11 至 3.13。建议将虚拟环境放在仓库根目录下，这样 openSMILE 可以通过相对路径读取配置。安装依赖与首次下载 Whisper 需要网络。只应使用可信的模型权重。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r frontend/requirements.txt
+.\.venv\Scripts\python.exe -c "import whisper; whisper.load_model('small', device='cpu')"
+npm --prefix frontend ci
+npm --prefix frontend run build
+.\.venv\Scripts\python.exe -m uvicorn frontend.server:app --host 127.0.0.1 --port 8000
+```
+
+打开 http://127.0.0.1:8000/ 。已安装依赖并完成构建后，只需重复最后一行。修改前端源码后重新构建并刷新浏览器。开发时也可以将 Python 服务和 Vite 一起运行，由 Vite 代理 HTTP 和 WebSocket。不要同时在 8000 端口运行两个 API 服务。
+
+- 本地联调入口复用仓库已有的 `api:app`，保留原来的单段分析与路由逻辑。在此基础上增加可选转写、WebSocket 和静态文件服务。单独运行原版 `api:app` 时只能整段分析和手工输入文字。
+- 默认优先查找 `~/.cache/whisper/small.pt`，再查找 `base.pt`。可在启动前设置 `$env:EMOROUTE_WHISPER='D:\models\base.pt'`。未配置权重时可手动转写。首次使用需等待模型加载，普通电脑可能无法跟上每个片段的录制速度。
+- 麦克风需要 localhost、127.0.0.1 或 HTTPS，推荐 Chrome 或 Edge。只使用授权录音。使用联调入口时，音频在本机推理，浏览器仅在当前会话内保存队列。刷新会重置队列。
+- Windows 下若 npm 安装遇到 esbuild 的 EBUSY，请等待占用释放后重试。若 openSMILE 仍提示 ASCII 编码错误，请在仅含英文和数字的目录创建虚拟环境。
+
+## 演示顺序
+
+1. 在实时通话页播放“退款进度投诉”。切换 SVM 与 CNN，查看四类概率、趋势、风险词、置信度和推荐话术。预设文字是合成语音的原文，初始结果是模型快照。点击“重新分析”会提交实际音频与页面上的文字。
+2. 切换 CNN，依次选择“套餐续费咨询”“退款进度投诉”“账户安全求助”。三个案例分别进入普通队列、优先队列和高级坐席。点击“加入客服队列”，到客服队列页筛选、查看详情、模拟接入。
+3. 点击“开始录音”，连续说话约 12 秒。每 4 秒提交一次片段，点击“结束录音”后对整段音频重新分析。也可上传 WAV、FLAC、OGG、AIFF 或 AIF，单文件最多 25 MB。浏览器不能解码的格式可能仅能整段分析。点击转写区铅笔修改错词，再点击对勾触发重新分析。
+4. 数据分析页可切换模型和拖动升级阈值。阈值只改变实验展示，不改变在线路由。测试集的愤怒与恐惧/紧张样本作为升级目标。人工关注比例按置信度低于 0.40 的样本占比计算，和实际人工复核完成率不同。
+
+## 与后端对接
+
+| 接口 | 约定 |
+| --- | --- |
+| GET /api/health | 原后端，检查模型文件与上传限制 |
+| POST /api/analyze | 原后端，multipart 字段 audio、emotion_model、transcript，默认使用各模型的门槛 |
+| GET /api/features | 联调扩展，返回 asr 和 stream 是否可用 |
+| POST /api/transcribe | 联调扩展，multipart 字段 audio，返回 transcript |
+| WS /api/stream?model=svm&asr=true | 联调扩展，每条二进制消息是独立的 16 kHz 单声道 16 位 PCM WAV，每段返回一条与 analyze 同结构的 JSON |
+
+- 录音上限 10 分钟。实时通道异常或积压时保留本地音频，停止时走整段请求。趋势为各段情绪概率，上传文件取至多 8 个窗口，不将分段趋势额外合入后端风险评分。
+- 路由结果与风险词直接取自后端，人工关注是附加标记。当前队列为单浏览器模拟，按后端路由等级、风险评分、等待时间排序，没有跨客服同步或数据库写入。接入正式队列接口时可替换 `src/state.ts` 中的队列数据源。
+- 三条预设语音由 Windows 中文语音合成，未包含真实用户信息。SVM 对这组同声线合成音频均预测为愤怒，不能用来证明中文通话识别准确率。预设队列混合两套模型结果，显示对应模型名。
+- 实验指标由 `results/{svm,cnn}/metrics.json`、`predictions.csv` 和 `results/routing/threshold_sensitivity.json` 生成。当前 SVM 准确率为 534/786（67.94%），Macro-F1 为 67.24%，与根目录 README 的旧数字有差异。
+
+## 检查与维护
+
+```powershell
+npm --prefix frontend run build
+.\.venv\Scripts\python.exe -m pip install httpx
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest discover -s frontend/tests -v
+```
+
+模型或路由规则更新后，在根目录执行 `.\.venv\Scripts\python.exe -m frontend.generate_cases` 重算案例快照，核对变更后重新构建。

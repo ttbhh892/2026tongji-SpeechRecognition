@@ -1,0 +1,4 @@
+-r ../requirements-api.txt
+-r ../requirements-cnn.txt
+openai-whisper
+scikit-learn==1.9.1
