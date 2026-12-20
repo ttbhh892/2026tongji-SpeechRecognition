@@ -11,6 +11,13 @@ archive/
 data/raw/
 data/processed/audio/
 data/features/cache/
+data/emotiontalk_processed/
+data/emotiontalk_features/
+data/emotiontalk_smoke/
+
+# Superseded local model backups
+models/*_unbalanced.joblib
+models/*_balanced_calibration.joblib
 
 # Downloaded archives
 *.zip

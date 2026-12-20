@@ -10,6 +10,7 @@ from routing_engine import route_call
 
 
 MODEL_THRESHOLDS = {
+    "zh_svm": {"medium": 0.40, "high": 0.65},
     "svm": {"medium": 0.40, "high": 0.50},
     "cnn": {"medium": 0.40, "high": 0.70},
 }
@@ -26,7 +27,7 @@ def read_transcript(direct_text: str | None, text_file: Path | None) -> str:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("audio", type=Path, help="Audio recording to process")
-    parser.add_argument("--emotion-model", choices=["svm", "cnn"], default="svm")
+    parser.add_argument("--emotion-model", choices=["zh_svm", "svm", "cnn"], default="zh_svm")
     parser.add_argument("--model", type=Path, default=None, help="Optional model path")
     parser.add_argument("--transcript", type=str, default=None, help="Optional transcript text")
     parser.add_argument("--transcript-file", type=Path, default=None, help="UTF-8 transcript file")
@@ -56,7 +57,17 @@ def main() -> None:
     )
     high_threshold = args.high_threshold if args.high_threshold is not None else defaults["high"]
 
-    if args.emotion_model == "svm":
+    if args.emotion_model == "zh_svm":
+        from predict_emotion_zh import predict_emotion_zh
+
+        prediction = predict_emotion_zh(
+            args.audio,
+            model_path=args.model,
+            medium_threshold=medium_threshold,
+            high_threshold=high_threshold,
+            device_name=args.device,
+        )
+    elif args.emotion_model == "svm":
         from predict_emotion import predict_emotion
 
         prediction = predict_emotion(

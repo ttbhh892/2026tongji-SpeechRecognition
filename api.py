@@ -16,6 +16,7 @@ from routing_engine import route_call
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 MODEL_PATHS = {
+    "zh_svm": SCRIPT_DIR / "models" / "emotion2vec_svm_zh.joblib",
     "svm": SCRIPT_DIR / "models" / "svm_egemaps.joblib",
     "cnn": SCRIPT_DIR / "models" / "cnn_logmel.pt",
 }
@@ -53,7 +54,17 @@ def analyze_recording(
     if not model_path.is_file():
         raise FileNotFoundError(f"Model not found: {model_path}")
 
-    if emotion_model == "svm":
+    if emotion_model == "zh_svm":
+        from predict_emotion_zh import predict_emotion_zh
+
+        prediction = predict_emotion_zh(
+            audio_path,
+            model_path=model_path,
+            medium_threshold=medium_threshold,
+            high_threshold=high_threshold,
+            device_name="auto",
+        )
+    elif emotion_model == "svm":
         from predict_emotion import predict_emotion
 
         prediction = predict_emotion(
@@ -91,7 +102,7 @@ def analyze_recording(
 def health() -> dict:
     return {
         "status": "ok",
-        "default_model": "svm",
+        "default_model": "zh_svm",
         "models": {name: path.is_file() for name, path in MODEL_PATHS.items()},
         "model_thresholds": MODEL_THRESHOLDS,
         "max_upload_mb": MAX_UPLOAD_BYTES // (1024 * 1024),
@@ -103,12 +114,12 @@ def health() -> dict:
 async def analyze(
     audio: Annotated[UploadFile, File(description="Customer-service audio recording")],
     transcript: Annotated[str, Form()] = "",
-    emotion_model: Annotated[str, Form()] = "svm",
+    emotion_model: Annotated[str, Form()] = "zh_svm",
     medium_threshold: Annotated[float | None, Form()] = None,
     high_threshold: Annotated[float | None, Form()] = None,
 ) -> dict:
     if emotion_model not in MODEL_PATHS:
-        raise HTTPException(status_code=400, detail="emotion_model must be 'svm' or 'cnn'")
+        raise HTTPException(status_code=400, detail="emotion_model must be 'zh_svm', 'svm', or 'cnn'")
     suffix = Path(audio.filename or "audio.wav").suffix.lower()
     if suffix not in ALLOWED_SUFFIXES:
         raise HTTPException(

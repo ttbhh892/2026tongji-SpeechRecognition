@@ -1,0 +1,85 @@
+{
+  "model": "EmotionTalk emotion2vec+ base embeddings + class-weighted linear SVM",
+  "embedding_model": "iic/emotion2vec_plus_base",
+  "best_parameters": {
+    "C": 0.1
+  },
+  "validation_macro_f1": 0.5757042278791706,
+  "sample_counts": {
+    "train": 11994,
+    "validation": 1498,
+    "test": 1472,
+    "final_train_plus_validation": 13492
+  },
+  "test_overall": {
+    "num_samples": 1472,
+    "accuracy": 0.7574728260869565,
+    "macro_f1": 0.5221352233826917,
+    "weighted_f1": 0.7322884134792133,
+    "classification_report": {
+      "neutral": {
+        "precision": 0.7864253393665158,
+        "recall": 0.9205508474576272,
+        "f1-score": 0.8482186432406051,
+        "support": 944.0
+      },
+      "angry": {
+        "precision": 0.749034749034749,
+        "recall": 0.5623188405797102,
+        "f1-score": 0.6423841059602649,
+        "support": 345.0
+      },
+      "sad": {
+        "precision": 0.46,
+        "recall": 0.48936170212765956,
+        "f1-score": 0.4742268041237113,
+        "support": 94.0
+      },
+      "fearful": {
+        "precision": 0.75,
+        "recall": 0.06741573033707865,
+        "f1-score": 0.12371134020618557,
+        "support": 89.0
+      },
+      "accuracy": 0.7574728260869565,
+      "macro avg": {
+        "precision": 0.6863650221003161,
+        "recall": 0.5099117801255189,
+        "f1-score": 0.5221352233826917,
+        "support": 1472.0
+      },
+      "weighted avg": {
+        "precision": 0.7546144760726762,
+        "recall": 0.7574728260869565,
+        "f1-score": 0.7322884134792133,
+        "support": 1472.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        869,
+        41,
+        33,
+        1
+      ],
+      [
+        145,
+        194,
+        5,
+        1
+      ],
+      [
+        44,
+        4,
+        46,
+        0
+      ],
+      [
+        47,
+        20,
+        16,
+        6
+      ]
+    ]
+  }
+}

@@ -111,6 +111,11 @@ def parse_args() -> argparse.Namespace:
     script_dir = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--zh-predictions",
+        type=Path,
+        default=script_dir / "results" / "emotiontalk_svm" / "predictions.csv",
+    )
+    parser.add_argument(
         "--svm-predictions",
         type=Path,
         default=script_dir / "results" / "svm" / "predictions.csv",
@@ -136,6 +141,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     prediction_files = {
+        "zh_svm": args.zh_predictions.resolve(),
         "svm": args.svm_predictions.resolve(),
         "cnn": args.cnn_predictions.resolve(),
     }

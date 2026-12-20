@@ -1,0 +1,91 @@
+{
+  "model": "EmotionTalk emotion2vec+ base embeddings + class-weighted linear SVM",
+  "embedding_model": "iic/emotion2vec_plus_base",
+  "best_parameters": {
+    "C": 0.1
+  },
+  "probability_calibration": {
+    "method": "validation temperature scaling on SVM decision scores",
+    "temperature": 0.4731512589614805,
+    "validation_log_loss": 0.7807513211233931,
+    "note": "Temperature scaling does not change predicted class labels."
+  },
+  "validation_macro_f1": 0.5757042278791706,
+  "sample_counts": {
+    "train": 11994,
+    "validation": 1498,
+    "test": 1472,
+    "final_train_plus_validation": 13492
+  },
+  "test_overall": {
+    "num_samples": 1472,
+    "accuracy": 0.7221467391304348,
+    "macro_f1": 0.5630186239567312,
+    "weighted_f1": 0.7300960755488611,
+    "classification_report": {
+      "neutral": {
+        "precision": 0.8329694323144105,
+        "recall": 0.8082627118644068,
+        "f1-score": 0.8204301075268817,
+        "support": 944.0
+      },
+      "angry": {
+        "precision": 0.7301038062283737,
+        "recall": 0.6115942028985507,
+        "f1-score": 0.6656151419558359,
+        "support": 345.0
+      },
+      "sad": {
+        "precision": 0.38125,
+        "recall": 0.648936170212766,
+        "f1-score": 0.48031496062992124,
+        "support": 94.0
+      },
+      "fearful": {
+        "precision": 0.2616822429906542,
+        "recall": 0.3146067415730337,
+        "f1-score": 0.2857142857142857,
+        "support": 89.0
+      },
+      "accuracy": 0.7221467391304348,
+      "macro avg": {
+        "precision": 0.5515013703833596,
+        "recall": 0.5958499566371893,
+        "f1-score": 0.5630186239567312,
+        "support": 1472.0
+      },
+      "weighted avg": {
+        "precision": 0.7454729462498375,
+        "recall": 0.7221467391304348,
+        "f1-score": 0.7300960755488611,
+        "support": 1472.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        763,
+        61,
+        71,
+        49
+      ],
+      [
+        98,
+        211,
+        9,
+        27
+      ],
+      [
+        27,
+        3,
+        61,
+        3
+      ],
+      [
+        28,
+        14,
+        19,
+        28
+      ]
+    ]
+  }
+}

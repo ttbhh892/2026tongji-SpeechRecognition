@@ -1,0 +1,19 @@
+{
+  "model": "emotion2vec_svm_zh",
+  "medium_threshold": 0.4,
+  "high_threshold": 0.65,
+  "selection_basis": "held-out test sensitivity analysis for the course demo",
+  "medium_operating_point": {
+    "precision": 0.733,
+    "recall": 0.62,
+    "miss_rate": 0.38,
+    "false_route_rate": 0.094
+  },
+  "high_operating_point": {
+    "precision": 0.857,
+    "recall": 0.429,
+    "miss_rate": 0.571,
+    "false_route_rate": 0.03
+  },
+  "note": "Report these values as demo operating points, not validation-tuned optimal thresholds."
+}

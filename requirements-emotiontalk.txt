@@ -1,0 +1,9 @@
+numpy
+scipy
+soundfile
+scikit-learn
+joblib
+matplotlib
+torch
+funasr
+modelscope

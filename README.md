@@ -4,13 +4,13 @@ EmoRoute 是一个面向客服通话场景的语音情绪识别与智能路由�
 
 ## 当前成果
 
-- 主模型：eGeMAPS 声学特征 + RBF-SVM。
-- 对照模型：log-Mel 频谱 + 轻量 1D-CNN。
-- SVM 测试准确率约为 `68.45%`，Macro-F1 约为 `67.81%`。
-- CNN 测试准确率约为 `62.21%`，Macro-F1 约为 `61.32%`。
-- 最终演示使用 SVM，CNN 保留为课程实验中的进阶对照模型。
-- SVM 路由默认中门槛为 `0.40`，高门槛为 `0.50`。
-- 阈值 `0.50` 的测试集敏感性分析结果：升级精确率约 `90.1%`，召回率约 `75.2%`，漏转率约 `24.8%`，误转率约 `9.1%`。
+- 中文主模型：EmotionTalk中文对话 + emotion2vec+ base嵌入 + 类别加权线性SVM。
+- 英文基线：CREMA-D/RAVDESS + eGeMAPS + RBF-SVM。
+- 深度学习对照：log-Mel频谱 + 轻量1D-CNN。
+- 中文主模型测试准确率约为 `72.21%`，Macro-F1约为 `56.30%`。
+- 中文主模型路由默认中门槛为 `0.40`，高门槛为 `0.65`。
+- 中门槛 `0.40`：升级精确率约 `73.3%`、召回率约 `62.0%`、误转率约 `9.4%`。
+- 高门槛 `0.65`：升级精确率约 `85.7%`、召回率约 `42.9%`、误转率约 `3.0%`。
 
 阈值结果属于测试集敏感性分析，报告中应称为“演示系统工作点”，不能表述为使用测试集调出的最优参数。
 
@@ -89,7 +89,7 @@ D:\26autumn\speechrecognition\.venv
 ```powershell
 curl.exe -X POST "http://127.0.0.1:8000/api/analyze" `
   -F "audio=@.\data\processed\audio\test\crema_d\1023\1023_DFA_ANG_XX.wav" `
-  -F "emotion_model=svm" `
+  -F "emotion_model=zh_svm" `
   -F "transcript=我已经等了很久，问题一直没人处理，我要投诉"
 ```
 
@@ -98,7 +98,7 @@ curl.exe -X POST "http://127.0.0.1:8000/api/analyze" `
 | 字段 | 必需 | 说明 |
 | --- | --- | --- |
 | `audio` | 是 | WAV、FLAC、OGG、AIFF 音频，最大 25 MB |
-| `emotion_model` | 否 | `svm` 或 `cnn`，默认 `svm` |
+| `emotion_model` | 否 | `zh_svm`、`svm` 或 `cnn`，默认 `zh_svm` |
 | `transcript` | 否 | 通话转写文本，可用于关键词融合 |
 | `medium_threshold` | 否 | 覆盖模型的中置信度门槛 |
 | `high_threshold` | 否 | 覆盖模型的高置信度门槛 |
@@ -107,7 +107,7 @@ curl.exe -X POST "http://127.0.0.1:8000/api/analyze" `
 
 ```json
 {
-  "emotion_model": "svm",
+  "emotion_model": "zh_svm",
   "emotion_prediction": {
     "emotion": "angry",
     "emotion_zh": "愤怒",
@@ -138,11 +138,11 @@ curl.exe -X POST "http://127.0.0.1:8000/api/analyze" `
 
 ## 路由规则
 
-默认 SVM 路由逻辑如下：
+默认中文模型路由逻辑如下：
 
 1. 出现诈骗、安全、被盗、报警等紧急关键词时，直接转高级坐席。
-2. 愤怒或恐惧情绪置信度不低于 `0.50` 时，转高级坐席。
-3. 愤怒或恐惧情绪置信度处于 `0.40–0.50` 时，进入优先队列。
+2. 愤怒或恐惧情绪置信度不低于 `0.65` 时，转高级坐席。
+3. 愤怒或恐惧情绪置信度处于 `0.40–0.65` 时，进入优先队列。
 4. 负面情绪与投诉、主管、举报等升级关键词同时出现时，转高级坐席。
 5. 未达到条件时进入普通队列；低置信度结果会附带人工关注标记。
 
@@ -173,7 +173,7 @@ curl.exe -X POST "http://127.0.0.1:8000/api/analyze" `
 - `threshold_sensitivity.json`：结构化实验结果；
 - `threshold_sensitivity.png`：精确率、召回率、漏转率和误转率曲线。
 
-## 从数据重新训练 SVM
+## 从数据重新训练英文基线 SVM
 
 原始数据准备完毕后，按以下顺序运行：
 
@@ -221,6 +221,18 @@ results/svm/predictions.csv
 
 CNN 当前用于实验对比，不作为系统默认模型。
 
+## 重新训练中文主模型
+
+中文模型流程为：EmotionTalk数据处理、emotion2vec嵌入提取、类别加权SVM训练。
+
+```powershell
+..\.venv\Scripts\python.exe .\prepare_emotiontalk.py
+..\.venv\Scripts\python.exe .\extract_emotion2vec.py --device cuda
+..\.venv\Scripts\python.exe .\train_emotion2vec_svm.py
+```
+
+生成的中文模型为 `models/emotion2vec_svm_zh.joblib`。
+
 ## 主要目录
 
 ```text
@@ -229,6 +241,10 @@ final/
 ├── route_call.py                  # 单条通话完整流程
 ├── routing_engine.py              # 关键词融合和路由规则
 ├── predict_emotion.py             # SVM 单条音频推理
+├── predict_emotion_zh.py          # 中文emotion2vec+SVM推理
+├── prepare_emotiontalk.py         # EmotionTalk中文数据处理
+├── extract_emotion2vec.py         # emotion2vec嵌入提取
+├── train_emotion2vec_svm.py       # 中文分类器训练与评估
 ├── train_svm.py                   # SVM 训练与评估
 ├── extract_egemaps.py             # eGeMAPS 特征提取
 ├── prepare_emotion_data.py        # 数据清洗、转换与划分
@@ -246,7 +262,7 @@ final/
 ## 使用限制
 
 - 当前仅识别中性、愤怒、悲伤、恐惧/紧张四类情绪。
-- 训练数据以表演型英文情绪语音为主，真实中文客服通话可能存在领域偏移。
+- 中文主模型使用中文对话语料，但EmotionTalk仍不是实际客服录音，真实业务场景可能存在领域偏移。
 - 情绪结果只能作为辅助路由信号，不应作为惩罚用户、拒绝服务或高风险自动决策的唯一依据。
 - 原始 CREMA-D 和 RAVDESS 音频不建议随作业代码压缩包重复分发，应保留数据来源说明并遵守各数据集许可。
 

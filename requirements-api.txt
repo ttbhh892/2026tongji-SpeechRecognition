@@ -1,4 +1,5 @@
 -r requirements-data.txt
+-r requirements-emotiontalk.txt
 fastapi
 uvicorn[standard]
 python-multipart
