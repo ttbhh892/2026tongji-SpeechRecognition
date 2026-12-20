@@ -5,6 +5,8 @@ from threading import Lock
 from time import monotonic
 from uuid import uuid4
 
+from routing_engine import route_call
+from route_call import MODEL_THRESHOLDS
 from emotion_trend import WINDOW, analyze_trend, emotion_risk
 
 
@@ -70,7 +72,7 @@ class SessionManager:
         with self.lock:
             self._active(key, model, source, segment_id)
 
-    def append(self, key, model, source, segment_id, result, end_sec=None):
+    def append(self, key, model, source, segment_id, result, end_sec=None, wait_seconds=0):
         with self.lock:
             call = self._active(key, model, source, segment_id)
             prediction = result["emotion_prediction"]
@@ -82,7 +84,11 @@ class SessionManager:
                 raise CallConflict("片段时间重叠")
             risk = emotion_risk(prediction["probabilities"])
             trend = analyze_trend([s["risk"] for s in call.segments[-(WINDOW-1):]] + [risk])
+            limits = result.get("routing", {}).get("thresholds", MODEL_THRESHOLDS[model])
+            routing = route_call(prediction, result["transcript"], limits["medium"], limits["high"],
+                                 trend=trend, wait_seconds=wait_seconds)
             segment = {
+                "routing": routing,
                 "segment_id": segment_id, "start_sec": max(previous, start), "end_sec": end,
                 "transcript": result["transcript"], "emotion": prediction["emotion"],
                 "confidence": prediction["confidence"], "probabilities": prediction["probabilities"],
@@ -90,7 +96,7 @@ class SessionManager:
             }
             call.segments.append(segment)
             call.touched = monotonic()
-            return {**result, "call_id": key, "segment_id": segment_id, "end_sec": end,
+            return {**result, "routing": routing, "call_id": key, "segment_id": segment_id, "end_sec": end,
                     "trend": trend, "emotion_risk": risk}
 
     def snapshot(self, key, finish=False):

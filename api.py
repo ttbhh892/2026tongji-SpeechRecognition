@@ -8,14 +8,16 @@ import tempfile
 import wave
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field, model_validator
 from starlette.concurrency import run_in_threadpool
 
 import asr_service
+from emotion_trend import WINDOW, analyze_trend, emotion_risk
 from session_manager import CallConflict, SessionManager
 from route_call import MODEL_THRESHOLDS
 from routing_engine import route_call
@@ -195,6 +197,43 @@ async def end_call(call_id: str):
     return session_operation(sessions.snapshot, call_id, True)
 
 
+Probability = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
+
+
+class ProbabilityFrame(BaseModel):
+    neutral: Probability
+    sad: Probability
+    angry: Probability
+    fearful: Probability
+
+    @model_validator(mode="after")
+    def normalized(self):
+        if abs(sum(self.model_dump().values()) - 1) > 0.0001:
+            raise ValueError("情绪概率之和应为 1")
+        return self
+
+
+class RoutingRequest(BaseModel):
+    emotion_model: Literal["svm", "cnn", "zh_svm"]
+    emotion: Literal["neutral", "sad", "angry", "fearful"]
+    confidence: Probability
+    transcript: str = ""
+    history: list[ProbabilityFrame] = Field(default_factory=list, max_length=WINDOW)
+    wait_seconds: float = Field(default=0, ge=0, allow_inf_nan=False)
+
+
+@app.post("/api/route")
+def rescore(body: RoutingRequest):
+    """Recompute a simulation decision without rerunning ASR or emotion models."""
+    limits = MODEL_THRESHOLDS[body.emotion_model]
+    trend = analyze_trend([emotion_risk(frame.model_dump()) for frame in body.history])
+    routing = route_call(
+        {"emotion": body.emotion, "confidence": body.confidence}, body.transcript,
+        limits["medium"], limits["high"], trend=trend, wait_seconds=body.wait_seconds,
+    )
+    return {"routing": routing, "trend": trend}
+
+
 @app.post("/api/analyze")
 async def analyze(
     audio: Annotated[UploadFile, File(description="Customer-service audio recording")],
@@ -206,6 +245,7 @@ async def analyze(
     call_id: Annotated[str | None, Form()] = None,
     segment_id: Annotated[int | None, Form(ge=1)] = None,
     end_sec: Annotated[float | None, Form(gt=0, allow_inf_nan=False)] = None,
+    wait_seconds: Annotated[float, Form(ge=0, allow_inf_nan=False)] = 0,
 ) -> dict:
     if (call_id is None) != (segment_id is None) or (end_sec is not None and not call_id):
         raise HTTPException(422, "请同时提供 call_id 和 segment_id")
@@ -225,8 +265,12 @@ async def analyze(
             text = await recognize(path)
         result = await run_in_threadpool(analyze_recording, path, text, emotion_model, medium, high)
         if call_id is None:
+            if wait_seconds:
+                result["routing"] = route_call(result["emotion_prediction"], text, medium, high,
+                                               wait_seconds=wait_seconds)
             return result
-        return session_operation(sessions.append, call_id, emotion_model, "upload", segment_id, result, end_sec)
+        return session_operation(sessions.append, call_id, emotion_model, "upload", segment_id,
+                                 result, end_sec, wait_seconds)
 
 
 def valid_segment(data: bytes) -> bool:

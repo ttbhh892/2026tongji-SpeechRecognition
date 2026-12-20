@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 import api
+from emotion_trend import analyze_trend, emotion_risk
 from frontend import server
 from routing_engine import route_call
 
@@ -41,9 +42,12 @@ class IntegrationTests(unittest.TestCase):
                     result = item["result"]
                     self.assertEqual(result["emotion_model"], model)
                     self.assertTrue((root / "public" / "cases" / f"{index}.wav").stat().st_size > 44)
+                    trend = analyze_trend([emotion_risk(p["values"]) for p in item["points"]])
                     expected = route_call(result["emotion_prediction"], result["transcript"],
-                                          thresholds["medium"], thresholds["high"])
+                                          thresholds["medium"], thresholds["high"], trend=trend)
                     self.assertEqual(result["routing"], expected)
+                    if model == "svm" and item["title"] == "套餐续费咨询":
+                        self.assertEqual(expected["route"], "attention_queue")
                     for point in item["points"]:
                         self.assertAlmostEqual(sum(point["values"].values()), 1, places=4)
 
@@ -80,6 +84,29 @@ class IntegrationTests(unittest.TestCase):
                 self.assertEqual(analyze.call_args.args[1], expected)
             recognize.assert_called_once()
 
+    def test_routing_gate_in_analysis_response(self):
+        with patch("predict_emotion.predict_emotion", return_value={"emotion": "neutral", "confidence": .32}):
+            response = self.client.post("/api/analyze", files={"audio": ("call.wav", b"audio")},
+                                        data={"emotion_model": "svm", "transcript": "我不想投诉，账户被盗了"})
+        self.assertEqual(response.status_code, 200)
+        routing = response.json()["routing"]
+        self.assertEqual(routing["route"], "manual_review")
+        self.assertTrue(routing["urgent"])
+        self.assertFalse(routing["keyword_hits"]["escalation"])
+
+    def test_rescore_wait_and_history(self):
+        body = dict(emotion_model="svm", emotion="angry", confidence=.9, transcript="退款")
+        for wait, expected in [(0, "attention_queue"), (150, "priority_queue")]:
+            r = self.client.post("/api/route", json={**body, "wait_seconds": wait})
+            self.assertEqual(r.json()["routing"]["route"], expected)
+        frames = [prediction(a)["emotion_prediction"]["probabilities"] for a in (.1, .4, .8)]
+        r = self.client.post("/api/route", json={**body, "history": frames}).json()
+        self.assertEqual(r["trend"]["state"], "worsening")
+        self.assertEqual(r["routing"]["route"], "priority_queue")
+        for extra in [{"wait_seconds": -1}, {"history": [{**frames[0], "sad": .9}]},
+                      {"history": frames * 2}, {"confidence": 1.2}]:
+            self.assertEqual(self.client.post("/api/route", json={**body, **extra}).status_code, 422)
+
     def test_upload_session(self):
         key = self.client.post("/api/calls?model=svm").json()["call_id"]
         path = "/api/calls/" + key
@@ -93,7 +120,9 @@ class IntegrationTests(unittest.TestCase):
             self.assertEqual(submit(1, end_sec=10).status_code, 200)
             self.assertEqual(submit(1).status_code, 409)
             self.assertEqual(submit(2, end_sec=11).status_code, 409)
-            self.assertEqual(submit(2, end_sec=18).status_code, 200)
+            response = submit(2, end_sec=18, wait_seconds=150)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["routing"]["contributions"]["waiting"], .05)
             ended = self.client.post(path + "/end").json()
             self.assertEqual(ended["status"], "ended")
             self.assertEqual(ended["segments"][1]["start_sec"], 14)
@@ -121,6 +150,7 @@ class IntegrationTests(unittest.TestCase):
                     self.assertEqual(current["call_id"], first["call_id"])
                     self.assertEqual(current["segment_id"], number)
                 self.assertEqual(current["trend"]["state"], "worsening")
+                self.assertGreater(current["routing"]["contributions"]["trend"], 0)
                 ws.send_bytes(data[:-10])
                 with self.assertRaises(WebSocketDisconnect) as closed:
                     ws.receive_json()
@@ -129,6 +159,7 @@ class IntegrationTests(unittest.TestCase):
         saved = self.client.get("/api/calls/" + first["call_id"]).json()
         self.assertEqual(saved["status"], "ended")
         self.assertEqual(len(saved["segments"]), 3)
+        self.assertEqual(saved["segments"][-1]["routing"], current["routing"])
 
     def test_stream_rejects_foreign_site(self):
         with self.assertRaises(WebSocketDisconnect) as closed:

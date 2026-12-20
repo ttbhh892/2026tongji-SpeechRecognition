@@ -708,7 +708,11 @@ td .btn {
   height: 33px;
   padding: 0 12px;
 }
-.senior_agent {
+.attention_queue {
+  background: #e6efff;
+  color: #285b99;
+}
+.manual_review {
   background: #ffebe7;
   color: #b94632;
 }

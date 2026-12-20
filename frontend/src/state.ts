@@ -5,7 +5,12 @@ import cnn from './cnn.json'
 export const samples = { svm, cnn }
 export type Model = keyof typeof samples
 export type CallTrend = { label: string; score: number; state: string; window_size: number }
-export type Result = (typeof svm)[number]['result'] & {
+type Snapshot = (typeof svm)[number]['result']
+export type Result = Omit<Snapshot, 'routing'> & {
+  routing: Omit<Snapshot['routing'], 'keyword_hits' | 'keyword_spans'> & {
+    keyword_hits: Record<string, string[]>
+    keyword_spans: number[][]
+  }
   call_id?: string
   segment_id?: number
   end_sec?: number
@@ -89,3 +94,27 @@ export function toast(message: string) {
 }
 let timer: number
 export const notice = ref('')
+
+export async function rescore(result: Result, points: Point[], waitSeconds = 0) {
+  const response = await fetch('/api/route', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({
+      emotion_model: result.emotion_model,
+      emotion: result.emotion_prediction.emotion,
+      confidence: result.emotion_prediction.confidence,
+      transcript: result.transcript,
+      history: points.slice(-5).map((point) => point.values),
+      wait_seconds: waitSeconds,
+    }),
+  })
+  if (!response.ok) throw Error('风险评分更新失败')
+  return (await response.json()) as { routing: Result['routing']; trend: CallTrend }
+}
+
+export function breakdown(result: Result) {
+  const { emotion, semantic, trend, waiting } = result.routing.contributions
+  const points = (n: number) => (100 * n).toFixed(1)
+  return `情绪 ${points(emotion)} · 语义 ${points(semantic)} · 趋势 ${points(trend)} · 等待 ${points(waiting)}`
+}

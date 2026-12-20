@@ -34,6 +34,8 @@ import {
   queue,
   toast,
   request,
+  rescore,
+  breakdown,
   reasons,
   type Result,
   type Point,
@@ -70,8 +72,19 @@ const emotion = computed(() => result.value?.emotion_prediction)
 const route = computed(() => result.value?.routing)
 const terms = computed(() => Object.values(route.value?.keyword_hits ?? {}).flat())
 const spans = computed(() => {
-  const keys = terms.value.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-  return keys.length ? text.value.split(new RegExp('(' + keys.join('|') + ')', 'gi')) : [text.value]
+  const segment = result.value?.transcript ?? ''
+  const full = text.value
+  if (!segment || !full.endsWith(segment)) return [full]
+  const chars = Array.from(segment)
+  const parts = [full.slice(0, full.length - segment.length)]
+  let previous = 0
+  for (const [start, end] of route.value?.keyword_spans ?? []) {
+    parts[parts.length - 1] += chars.slice(previous, start).join('')
+    parts.push(chars.slice(start, end).join(''), '')
+    previous = end
+  }
+  parts[parts.length - 1] += chars.slice(previous).join('')
+  return parts
 })
 const progress = computed(() => (duration.value ? position.value / duration.value : 0))
 let cleanup: (() => Promise<void>) | undefined
@@ -272,7 +285,16 @@ async function analyze(auto = false) {
           values: response.emotion_prediction.probabilities,
         },
       ]
-    if (points.value.length === 1 && mono && !sampling.value) void sampleTrend(mono, version)
+    if (points.value.length === 1 && mono && !sampling.value) await sampleTrend(mono, version)
+    if (points.value.length >= 3) {
+      try {
+        const updated = await rescore(response, points.value)
+        result.value = { ...response, ...updated }
+        trend.value = updated.trend
+      } catch {
+        error.value = '趋势评分更新失败，当前仅显示整段分析结果'
+      }
+    }
     toast('整段通话分析完成')
   } catch (e) {
     error.value = e instanceof Error ? '分析失败，' + e.message : '分析失败，请检查后端服务'
@@ -549,15 +571,7 @@ function edit() {
           <div>
             <h3>{{ route.route_zh }}</h3>
             <p>
-              {{
-                route.low_confidence
-                  ? '低置信度 · 建议人工关注'
-                  : route.route === 'senior_agent'
-                    ? '建议转接高级专员'
-                    : route.route === 'priority_queue'
-                      ? '建议优先安排接入'
-                      : '建议按顺序接入'
-              }}
+              {{ route.urgent ? '紧急 · ' : '' }}建议安排{{ route.recommended_agent }}
             </p>
           </div>
           <div class="gauge" :style="{ '--score': route.routing_score * 360 + 'deg' }">
@@ -567,6 +581,7 @@ function edit() {
             </div>
           </div>
         </div>
+        <small v-if="result">{{ breakdown(result) }} 分{{ route?.urgent ? ' · 紧急置顶为 100 分' : '' }}</small>
         <p v-if="result" class="reason">{{ reasons(result).join('，') }}</p>
         <p v-else class="placeholder">{{ busy || '等待通话分析结果' }}</p>
         <button class="btn primary wide" :disabled="!result || frozen || editing" @click="enqueue">

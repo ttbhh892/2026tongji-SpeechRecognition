@@ -43,6 +43,7 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Override the model-specific high threshold",
     )
+    parser.add_argument("--wait-seconds", type=float, default=0, help="Time spent in queue")
     parser.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     parser.add_argument("--output", type=Path, default=None, help="Optional combined JSON result")
     return parser.parse_args()
@@ -90,6 +91,7 @@ def main() -> None:
     routing = route_call(
         prediction,
         transcript=transcript,
+        wait_seconds=args.wait_seconds,
         medium_threshold=medium_threshold,
         high_threshold=high_threshold,
     )
