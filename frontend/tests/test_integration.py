@@ -33,7 +33,7 @@ class IntegrationTests(unittest.TestCase):
         self.client.close()
 
     def test_presets_match_router(self):
-        for model in ("svm", "cnn"):
+        for model in api.MODEL_THRESHOLDS:
             thresholds = api.MODEL_THRESHOLDS[model]
             cases = json.loads((root / "src" / f"{model}.json").read_text(encoding="utf8"))
             self.assertEqual(len(cases), 3)
@@ -83,6 +83,21 @@ class IntegrationTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(analyze.call_args.args[1], expected)
             recognize.assert_called_once()
+
+    def test_chinese_default_and_explicit_selection(self):
+        health = self.client.get("/api/health").json()
+        self.assertEqual(health["default_model"], "zh_svm")
+        for fields in ({}, {"emotion_model": "zh_svm"}):
+            with self.subTest(form=fields), patch(
+                "predict_emotion_zh.predict_emotion_zh",
+                return_value=prediction(.58)["emotion_prediction"],
+            ) as predict:
+                response = self.client.post("/api/analyze", data=fields,
+                                            files={"audio": ("call.wav", b"audio")})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()["emotion_model"], "zh_svm")
+                self.assertEqual(predict.call_args.kwargs["high_threshold"], .65)
+                self.assertEqual(predict.call_args.kwargs["model_path"], api.MODEL_PATHS["zh_svm"])
 
     def test_routing_gate_in_analysis_response(self):
         with patch("predict_emotion.predict_emotion", return_value={"emotion": "neutral", "confidence": .32}):

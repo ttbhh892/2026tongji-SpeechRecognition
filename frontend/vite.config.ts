@@ -14,7 +14,13 @@ function reviewRate(model: string) {
 const proxy = { '/api': { target: 'http://127.0.0.1:8000', ws: true } }
 export default defineConfig({
   plugins: [vue()],
-  define: { __REVIEW__: JSON.stringify({ svm: reviewRate('svm'), cnn: reviewRate('cnn') }) },
+  define: {
+    __REVIEW__: JSON.stringify({
+      zh_svm: reviewRate('emotiontalk_svm'),
+      svm: reviewRate('svm'),
+      cnn: reviewRate('cnn'),
+    }),
+  },
   build: {
     rollupOptions: {
       output: {

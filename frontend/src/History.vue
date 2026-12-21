@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onActivated, ref } from 'vue'
 import { History, Search, X } from 'lucide-vue-next'
-import { request, percent } from './state'
+import { modelName, request, percent } from './state'
 
 type Row = {
   call_id: string; started_at: string; source: string; model: string; status: string
@@ -75,7 +75,7 @@ onActivated(() => load(0, input.value))
             <td>{{ date(row.started_at) }}</td>
             <td>{{ labels[row.source] ?? row.source }}</td>
             <td :title="row.call_id">{{ row.ticket || row.call_id.slice(0, 12) }}</td>
-            <td>{{ row.model.toUpperCase() }}</td>
+            <td>{{ modelName(row.model) }}</td>
             <td>{{ row.segment_count }}</td>
             <td>{{ row.route || '—' }}</td>
             <td>{{ labels[row.queue_status || row.status] }}</td>

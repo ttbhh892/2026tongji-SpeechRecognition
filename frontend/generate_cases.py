@@ -1,4 +1,5 @@
 """Rebuild offline demo snapshots with python -m frontend.generate_cases."""
+import argparse
 import json
 import tempfile
 from pathlib import Path
@@ -50,6 +51,9 @@ def build(index, title, text, model):
 
 
 if __name__ == "__main__":
-    for name in ("svm", "cnn"):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", choices=MODEL_THRESHOLDS, help="Only refresh this model's cases")
+    selection = parser.parse_args().model
+    for name in ([selection] if selection else MODEL_THRESHOLDS):
         data = [build(i, title, text, name) for i, (title, text) in enumerate(cases)]
         (base / "src" / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf8")

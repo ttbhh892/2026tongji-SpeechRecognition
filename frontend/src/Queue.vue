@@ -2,7 +2,7 @@
 import { ref, computed, onActivated, onDeactivated, watch } from 'vue'
 import { Users, Headphones, ListFilter, X, Clock3 } from 'lucide-vue-next'
 import {
-  demoQueue, clock, percent, reasons, toast, status, offlineDemo,
+  demoQueue, clock, percent, reasons, toast, status, offlineDemo, modelName,
   queueRequest, breakdown, agent, type QueueSnapshot, type Entry,
 } from './state'
 import Trend from './Trend.vue'
@@ -220,7 +220,7 @@ async function act(item: Entry, action: 'accept' | 'finish' | 'cancel') {
       <p>{{ breakdown(detail.result) }} 分{{ detail.result.routing.urgent ? ' · 紧急置顶为 100 分' : '' }}</p>
       <p>{{ reasons(detail.result).join('，') }}</p>
       <p>
-        置信度 {{ percent(detail.result.emotion_prediction.confidence) }} ·
+        {{ modelName(detail.result.emotion_model) }} · 置信度 {{ percent(detail.result.emotion_prediction.confidence) }} ·
         {{ detail.result.routing.recommended_script }}
       </p>
       <button class="btn primary wide" :disabled="pending || occupied" @click="act(detail, 'accept')">接入通话</button>

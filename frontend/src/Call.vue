@@ -23,6 +23,7 @@ import {
 } from 'lucide-vue-next'
 import {
   samples,
+  modelName,
   model,
   status,
   percent,
@@ -165,6 +166,9 @@ onMounted(() => example(0))
 watch(model, () => {
   trend.value = undefined
   callId.value = ''
+  // Comparing models must not overwrite an existing ticket or its history.
+  ticket.value = ''
+  submissionId = ''
   if (preset.value >= 0 && !corrected.value) example(preset.value)
   else {
     version++
@@ -286,6 +290,8 @@ async function analyze(auto = false) {
     const summary = submissionId || callId.value
     if (summary) form.append('summary_id', summary)
     const response = (await request('analyze', form)) as Result
+    if (response.emotion_model !== model.value)
+      throw Error('服务返回的模型与当前选择不一致，请确认后端版本')
     callId.value = response.call_id ?? callId.value
     if (!response.routing || !response.emotion_prediction) throw Error('分析接口响应不完整')
     result.value = response
@@ -622,19 +628,24 @@ function edit() {
         </button>
       </section>
       <section class="card">
-        <div class="row">
+        <div class="row model-row">
           <h2><ChartNoAxesColumn />情绪识别</h2>
-          <div class="switch">
+          <div class="switch" role="group" aria-label="情绪识别模型">
             <button
               v-for="(_, key) in samples"
+              :key="key"
+              :aria-pressed="model === key"
               :disabled="frozen || editing"
               @click="model = key"
               :class="{ active: model === key }"
             >
-              {{ key.toUpperCase() }}
+              {{ modelName(key) }}
             </button>
           </div>
         </div>
+        <p v-if="status.online && !status.models[model]" class="warn">
+          后端未找到{{ modelName(model) }}权重，请检查服务版本或切换模型。
+        </p>
         <template v-if="emotion">
           <div class="emotion">
             <b>{{ emotion.emotion_zh }}</b

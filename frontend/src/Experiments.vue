@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import report from '../../results/routing/ablation.json'
-import { percent } from './state'
+import { modelName, percent } from './state'
 
 const index = ref(report.thresholds.findIndex((r) => r.threshold === 0.47))
 const gate = ref(report.gates.findIndex((r) => r.medium === 0.4))
@@ -59,7 +59,7 @@ const noiseNames: Record<string, string> = { speech: '背景人声', clicks: '�
       <table>
         <thead><tr><th>模型</th><th>条件</th><th>转写变化</th><th>情绪变化</th><th>队列变化</th></tr></thead>
         <tbody><tr v-for="r in report.noise" :key="r.model + r.condition">
-          <td>{{ r.model.toUpperCase() }}</td><td>{{ noiseNames[r.condition] }}</td>
+          <td>{{ modelName(r.model) }}</td><td>{{ noiseNames[r.condition] }}</td>
           <td>{{ r.transcript_changes }} / {{ r.n }}</td><td>{{ r.emotion_changes }} / {{ r.n }}</td><td>{{ r.route_changes }} / {{ r.n }}</td>
         </tr></tbody>
       </table>

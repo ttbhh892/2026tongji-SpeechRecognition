@@ -6,16 +6,21 @@ import { LineChart } from 'echarts/charts'
 import { TooltipComponent, GridComponent, LegendComponent } from 'echarts/components'
 import { SVGRenderer } from 'echarts/renderers'
 import Experiments from './Experiments.vue'
+import zh_svm from '../../results/emotiontalk_svm/metrics.json'
+import zhPoint from '../../results/emotiontalk_svm/operating_point.json'
 import svm from '../../results/svm/metrics.json'
 import cnn from '../../results/cnn/metrics.json'
 import curves from '../../results/routing/threshold_sensitivity.json'
-import { percent, emotions, names, type Model } from './state'
+import { modelName, percent, emotions, names, type Model } from './state'
 use([LineChart, TooltipComponent, GridComponent, LegendComponent, SVGRenderer])
-const model = ref<Model>('svm')
-const models = { svm, cnn }
+const model = ref<Model>('zh_svm')
+const models = { zh_svm, svm, cnn }
+const operatingPoints = { zh_svm: zhPoint.high_threshold, svm: 0.50, cnn: 0.70 }
+const corpus = computed(() => model.value === 'zh_svm' ? 'EmotionTalk 中文' : 'CREMA-D 与 RAVDESS 英文')
 const stats = computed(() => models[model.value].test_overall)
 const results = computed(() => curves.models[model.value].threshold_results)
-const defaultIndex = () => results.value.findIndex((r) => r.threshold === (model.value === 'svm' ? .50 : .70))
+const defaultIndex = () => Math.max(0, results.value.findIndex((r) => r.threshold === operatingPoints[model.value]))
+const intensity = (count: number, row: number[]) => count / Math.max(1, row.reduce((a, b) => a + b, 0))
 const level = ref(defaultIndex())
 const item = computed(() => results.value[level.value])
 declare const __REVIEW__: Record<Model, number>
@@ -77,11 +82,11 @@ onUnmounted(() => {
   <section class="title">
     <div>
       <h1>数据分析</h1>
-      <p>CREMA-D 与 RAVDESS 测试集 · {{ stats.num_samples }} 条语音</p>
+      <p>{{ corpus }}测试集 · {{ stats.num_samples.toLocaleString('zh-CN') }} 条语音</p>
     </div>
-    <div class="switch">
-      <button v-for="(_, key) in models" :class="{ active: model === key }" @click="model = key">
-        {{ key.toUpperCase() }}
+    <div class="switch" role="group" aria-label="实验模型">
+      <button v-for="(_, key) in models" :key="key" :aria-pressed="model === key" :class="{ active: model === key }" @click="model = key">
+        {{ modelName(key) }}
       </button>
     </div>
   </section>
@@ -102,16 +107,17 @@ onUnmounted(() => {
   <div class="columns analysis">
     <section class="card">
       <h2><Grid3X3 />混淆矩阵</h2>
-      <p class="note">行表示真实类别，列表示模型预测，单位为条。</p>
+      <p class="note">行是真实类别，列是预测类别。数字为条数，颜色越深表示占该行的比例越高。</p>
       <div class="matrix">
         <span></span><b v-for="e in emotions">{{ names[e] }}</b>
         <template v-for="(row, i) in stats.confusion_matrix"
           ><b>{{ names[emotions[i]] }}</b
           ><span
             v-for="val in row"
+            :title="percent(intensity(val, row))"
             :style="{
-              background: 'rgba(10,139,121,' + (0.05 + val / 190) + ')',
-              color: val > 90 ? 'white' : '#174742',
+              background: 'rgba(5,114,100,' + (0.05 + intensity(val, row) * 0.95) + ')',
+              color: intensity(val, row) > 0.62 ? 'white' : '#103d38',
             }"
             >{{ val }}</span
           ></template
@@ -161,7 +167,7 @@ onUnmounted(() => {
             <td>{{ stats.classification_report[e].support }}</td>
           </tr>
           <tr v-for="(v, k) in models">
-            <th>{{ k.toUpperCase() }} 宏平均</th>
+            <th>{{ modelName(k) }} 宏平均</th>
             <td v-for="m in ['precision', 'recall', 'f1-score'] as const">
               {{ percent(v.test_overall.classification_report['macro avg'][m], 2) }}
             </td>
@@ -171,7 +177,7 @@ onUnmounted(() => {
       </table>
     </div>
     <p class="note">
-      数据取自仓库 results。阈值实验将愤怒和紧张视为高风险，仅反映测试集敏感性。人工关注比例按置信度低于
+      中文与英文模型使用不同测试集，宏平均仅供各自参考。阈值实验将愤怒和紧张视为高风险，仅反映测试集敏感性。人工关注比例按置信度低于
       0.40 的样本计算，与升级阈值独立，未统计实际人工操作。
     </p>
   </section>

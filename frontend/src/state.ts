@@ -1,9 +1,15 @@
 import { reactive, ref } from 'vue'
+import zh_svm from './zh_svm.json'
 import svm from './svm.json'
 import cnn from './cnn.json'
 
-export const samples = { svm, cnn }
+export const samples = { zh_svm, svm, cnn }
 export type Model = keyof typeof samples
+const modelNames: Record<Model, string> = { zh_svm: '中文 SVM', svm: '英文 SVM', cnn: '英文 CNN' }
+export function modelName(id: string) {
+  return modelNames[id as Model] ?? id
+}
+const unavailable = { zh_svm: false, svm: false, cnn: false }
 export type CallTrend = { label: string; score: number; state: string; window_size: number }
 type Snapshot = (typeof svm)[number]['result']
 export type Result = Omit<Snapshot, 'routing'> & {
@@ -24,14 +30,14 @@ export const colors = ['#0c9984', '#ef795a', '#6389dc', '#a181d6']
 export const percent = (n: number, digits = 1) => (100 * n).toFixed(digits) + '%'
 export const clock = (s: number) =>
   [Math.floor(s / 60), Math.floor(s % 60)].map((x) => String(x).padStart(2, '0')).join(':')
-export const model = ref<Model>('svm')
+export const model = ref<Model>('zh_svm')
 export const status = reactive({
   online: false,
   connectedBefore: false,
   ready: false,
   asr: false,
   stream: false,
-  models: { svm: false, cnn: false },
+  models: { ...unavailable },
 })
 export async function request(path: string, body?: FormData) {
   const res = await fetch('/api/' + path, {
@@ -56,7 +62,7 @@ export async function refresh() {
   Object.assign(status, {
     online: health?.status === 'ok',
     connectedBefore: status.connectedBefore || health?.status === 'ok',
-    models: health?.models || { svm: false, cnn: false },
+    models: { ...unavailable, ...health?.models },
     stream: !!features?.stream,
     asr: !!features?.asr,
     ready: true,
@@ -87,7 +93,7 @@ export const demoQueue = ref<Entry[]>(
     entry(
       c.result,
       c.points,
-      '预设 · ' + c.title + ' · ' + c.result.emotion_model.toUpperCase(),
+      '预设 · ' + c.title + ' · ' + modelName(c.result.emotion_model),
       [64, 45, 152][i],
     ),
   ),
