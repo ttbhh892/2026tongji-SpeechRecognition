@@ -1,0 +1,4 @@
+-r ../requirements-api.txt
+-r ../requirements-cnn.txt
+scikit-learn==1.9.1
+torchaudio

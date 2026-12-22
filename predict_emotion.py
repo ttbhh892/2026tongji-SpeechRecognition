@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 from typing import Any
 
@@ -53,7 +54,17 @@ def load_audio(path: Path) -> np.ndarray:
 
 
 def make_smile(opensmile):
-    return opensmile.Smile(
+    smile_type = opensmile.Smile
+    if not opensmile.__file__.isascii():
+        # openSMILE encodes config filenames as ASCII. A project-local venv
+        # can share the non-ASCII parent directory with the working directory.
+        class RelativeSmile(opensmile.Smile):
+            @property
+            def default_config_root(self):
+                return os.path.relpath(super().default_config_root)
+
+        smile_type = RelativeSmile
+    return smile_type(
         feature_set=opensmile.FeatureSet.eGeMAPSv02,
         feature_level=opensmile.FeatureLevel.Functionals,
     )

@@ -1,0 +1,464 @@
+[
+  {
+    "title": "退款进度投诉",
+    "result": {
+      "emotion_model": "zh_svm",
+      "emotion_prediction": {
+        "model": "emotion2vec_svm_zh",
+        "duration_sec": 17.7233,
+        "emotion": "neutral",
+        "emotion_zh": "中性",
+        "confidence": 0.908096,
+        "confidence_level": "high",
+        "needs_manual_review": false,
+        "probabilities": {
+          "neutral": 0.908096,
+          "angry": 0.02536,
+          "sad": 0.044671,
+          "fearful": 0.021873
+        }
+      },
+      "transcript": "您好，我上周申请的退款，怎么还没有到账？我已经等了很久了，打了好几次电话，一直都没人处理。麻烦帮我转接主管，我要投诉。",
+      "routing": {
+        "keyword_hits": {
+          "critical": [],
+          "escalation": [
+            "主管",
+            "投诉"
+          ],
+          "refund": [
+            "退款"
+          ],
+          "waiting": [
+            "等了很久",
+            "没人处理"
+          ],
+          "questioning": [
+            "怎么还没"
+          ],
+          "dissatisfaction": []
+        },
+        "keyword_spans": [
+          [
+            9,
+            11
+          ],
+          [
+            12,
+            16
+          ],
+          [
+            23,
+            27
+          ],
+          [
+            40,
+            44
+          ],
+          [
+            51,
+            53
+          ],
+          [
+            56,
+            58
+          ]
+        ],
+        "text_risk": 1.0,
+        "route": "priority_queue",
+        "route_zh": "优先队列",
+        "recommended_agent": "高级专员",
+        "confidence_level": "high",
+        "urgent": false,
+        "routing_score": 0.376688,
+        "fusion_score": 0.376688,
+        "contributions": {
+          "emotion": 0.0,
+          "semantic": 0.35,
+          "trend": 0.026688,
+          "waiting": 0.0
+        },
+        "trend_risk": 0.133441,
+        "wait_seconds": 0,
+        "waiting_risk": 0.0,
+        "score_thresholds": {
+          "attention": 0.1,
+          "priority": 0.47
+        },
+        "acoustic_risk": 0.0,
+        "low_confidence": false,
+        "reasons": [
+          "最近5段短暂波动",
+          "风险表达：主管、投诉、退款、等了很久、没人处理、怎么还没",
+          "高置信度下语义风险达到独立升级门槛"
+        ],
+        "recommended_script": "我会为您优先安排专员核实并处理。",
+        "thresholds": {
+          "medium": 0.4,
+          "high": 0.65
+        }
+      }
+    },
+    "points": [
+      {
+        "time": 2.0,
+        "values": {
+          "neutral": 0.973979,
+          "angry": 0.009255,
+          "sad": 0.009429,
+          "fearful": 0.007337
+        }
+      },
+      {
+        "time": 4.0,
+        "values": {
+          "neutral": 0.989249,
+          "angry": 0.005137,
+          "sad": 0.002787,
+          "fearful": 0.002827
+        }
+      },
+      {
+        "time": 6.0,
+        "values": {
+          "neutral": 0.350466,
+          "angry": 0.473217,
+          "sad": 0.039328,
+          "fearful": 0.136989
+        }
+      },
+      {
+        "time": 8.0,
+        "values": {
+          "neutral": 0.919485,
+          "angry": 0.031446,
+          "sad": 0.024945,
+          "fearful": 0.024124
+        }
+      },
+      {
+        "time": 10.0,
+        "values": {
+          "neutral": 0.977095,
+          "angry": 0.011648,
+          "sad": 0.006824,
+          "fearful": 0.004433
+        }
+      },
+      {
+        "time": 12.0,
+        "values": {
+          "neutral": 0.926693,
+          "angry": 0.046398,
+          "sad": 0.005864,
+          "fearful": 0.021045
+        }
+      },
+      {
+        "time": 14.0,
+        "values": {
+          "neutral": 0.398549,
+          "angry": 0.49593,
+          "sad": 0.045089,
+          "fearful": 0.060432
+        }
+      },
+      {
+        "time": 16.0,
+        "values": {
+          "neutral": 0.827411,
+          "angry": 0.106609,
+          "sad": 0.021063,
+          "fearful": 0.044917
+        }
+      },
+      {
+        "time": 17.7,
+        "values": {
+          "neutral": 0.640994,
+          "angry": 0.25285,
+          "sad": 0.050493,
+          "fearful": 0.055663
+        }
+      }
+    ]
+  },
+  {
+    "title": "账户安全求助",
+    "result": {
+      "emotion_model": "zh_svm",
+      "emotion_prediction": {
+        "model": "emotion2vec_svm_zh",
+        "duration_sec": 14.1543,
+        "emotion": "neutral",
+        "emotion_zh": "中性",
+        "confidence": 0.948009,
+        "confidence_level": "high",
+        "needs_manual_review": false,
+        "probabilities": {
+          "neutral": 0.948009,
+          "angry": 0.012258,
+          "sad": 0.030773,
+          "fearful": 0.00896
+        }
+      },
+      "transcript": "你好，我的手机刚刚收到一条扣款短信。这笔钱不是我花的，我怀疑我的账户被盗了。请赶快冻结我的账户。",
+      "routing": {
+        "keyword_hits": {
+          "critical": [
+            "不是我花的",
+            "被盗",
+            "冻结我的账户"
+          ],
+          "escalation": [],
+          "refund": [],
+          "waiting": [],
+          "questioning": [],
+          "dissatisfaction": []
+        },
+        "keyword_spans": [
+          [
+            21,
+            26
+          ],
+          [
+            34,
+            36
+          ],
+          [
+            41,
+            47
+          ]
+        ],
+        "text_risk": 1.0,
+        "route": "priority_queue",
+        "route_zh": "优先队列",
+        "recommended_agent": "高级专员",
+        "confidence_level": "high",
+        "urgent": true,
+        "routing_score": 1.0,
+        "fusion_score": 0.372265,
+        "contributions": {
+          "emotion": 0.0,
+          "semantic": 0.35,
+          "trend": 0.022265,
+          "waiting": 0.0
+        },
+        "trend_risk": 0.111325,
+        "wait_seconds": 0,
+        "waiting_risk": 0.0,
+        "score_thresholds": {
+          "attention": 0.1,
+          "priority": 0.47
+        },
+        "acoustic_risk": 0.0,
+        "low_confidence": false,
+        "reasons": [
+          "最近5段平稳",
+          "紧急风险：不是我花的、被盗、冻结我的账户",
+          "紧急语义独立触发优先处理"
+        ],
+        "recommended_script": "我会立即为您联系专员，优先核实紧急情况。",
+        "thresholds": {
+          "medium": 0.4,
+          "high": 0.65
+        }
+      }
+    },
+    "points": [
+      {
+        "time": 2.0,
+        "values": {
+          "neutral": 0.97756,
+          "angry": 0.012684,
+          "sad": 0.005528,
+          "fearful": 0.004228
+        }
+      },
+      {
+        "time": 4.0,
+        "values": {
+          "neutral": 0.875586,
+          "angry": 0.060549,
+          "sad": 0.022697,
+          "fearful": 0.041168
+        }
+      },
+      {
+        "time": 6.0,
+        "values": {
+          "neutral": 0.853338,
+          "angry": 0.065355,
+          "sad": 0.032216,
+          "fearful": 0.04909
+        }
+      },
+      {
+        "time": 8.0,
+        "values": {
+          "neutral": 0.892318,
+          "angry": 0.031505,
+          "sad": 0.040303,
+          "fearful": 0.035874
+        }
+      },
+      {
+        "time": 10.0,
+        "values": {
+          "neutral": 0.891245,
+          "angry": 0.028351,
+          "sad": 0.04163,
+          "fearful": 0.038774
+        }
+      },
+      {
+        "time": 12.0,
+        "values": {
+          "neutral": 0.959735,
+          "angry": 0.021019,
+          "sad": 0.006066,
+          "fearful": 0.01318
+        }
+      },
+      {
+        "time": 14.0,
+        "values": {
+          "neutral": 0.791301,
+          "angry": 0.099954,
+          "sad": 0.043813,
+          "fearful": 0.064932
+        }
+      },
+      {
+        "time": 14.2,
+        "values": {
+          "neutral": 0.835977,
+          "angry": 0.090558,
+          "sad": 0.030652,
+          "fearful": 0.042813
+        }
+      }
+    ]
+  },
+  {
+    "title": "套餐续费咨询",
+    "result": {
+      "emotion_model": "zh_svm",
+      "emotion_prediction": {
+        "model": "emotion2vec_svm_zh",
+        "duration_sec": 10.4322,
+        "emotion": "neutral",
+        "emotion_zh": "中性",
+        "confidence": 0.959798,
+        "confidence_level": "high",
+        "needs_manual_review": false,
+        "probabilities": {
+          "neutral": 0.959798,
+          "angry": 0.009538,
+          "sad": 0.023715,
+          "fearful": 0.006949
+        }
+      },
+      "transcript": "您好，我想查询一下这个月的话费。还有，我的流量套餐下个月会自动续费吗？",
+      "routing": {
+        "keyword_hits": {
+          "critical": [],
+          "escalation": [],
+          "refund": [],
+          "waiting": [],
+          "questioning": [],
+          "dissatisfaction": []
+        },
+        "keyword_spans": [],
+        "text_risk": 0,
+        "route": "standard_queue",
+        "route_zh": "普通队列",
+        "recommended_agent": "常规客服",
+        "confidence_level": "high",
+        "urgent": false,
+        "routing_score": 0.013174,
+        "fusion_score": 0.013174,
+        "contributions": {
+          "emotion": 0.0,
+          "semantic": 0.0,
+          "trend": 0.013174,
+          "waiting": 0.0
+        },
+        "trend_risk": 0.065868,
+        "wait_seconds": 0,
+        "waiting_risk": 0.0,
+        "score_thresholds": {
+          "attention": 0.1,
+          "priority": 0.47
+        },
+        "acoustic_risk": 0.0,
+        "low_confidence": false,
+        "reasons": [
+          "最近5段平稳",
+          "融合评分未达到关注门槛"
+        ],
+        "recommended_script": "您好，请简要描述您遇到的问题，我会协助您处理。",
+        "thresholds": {
+          "medium": 0.4,
+          "high": 0.65
+        }
+      }
+    },
+    "points": [
+      {
+        "time": 2.0,
+        "values": {
+          "neutral": 0.951299,
+          "angry": 0.024047,
+          "sad": 0.007971,
+          "fearful": 0.016683
+        }
+      },
+      {
+        "time": 4.0,
+        "values": {
+          "neutral": 0.93089,
+          "angry": 0.03247,
+          "sad": 0.013738,
+          "fearful": 0.022903
+        }
+      },
+      {
+        "time": 6.0,
+        "values": {
+          "neutral": 0.888875,
+          "angry": 0.038539,
+          "sad": 0.038044,
+          "fearful": 0.034542
+        }
+      },
+      {
+        "time": 8.0,
+        "values": {
+          "neutral": 0.917077,
+          "angry": 0.031652,
+          "sad": 0.020647,
+          "fearful": 0.030624
+        }
+      },
+      {
+        "time": 10.0,
+        "values": {
+          "neutral": 0.907197,
+          "angry": 0.03012,
+          "sad": 0.032312,
+          "fearful": 0.03037
+        }
+      },
+      {
+        "time": 10.4,
+        "values": {
+          "neutral": 0.917231,
+          "angry": 0.03882,
+          "sad": 0.021994,
+          "fearful": 0.021956
+        }
+      }
+    ]
+  }
+]
