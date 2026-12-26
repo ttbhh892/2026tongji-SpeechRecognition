@@ -1,4 +1,4 @@
-"""Replay three local synthetic calls through Whisper, SVM and CNN. No network needed."""
+"""Replay three local synthetic calls through Whisper, Chinese SVM. No network needed."""
 import csv
 import tempfile
 from pathlib import Path
@@ -55,7 +55,7 @@ def main():
                 sf.write(path, data, RATE)
                 text = asr_service.transcribe(path)
                 print(title, condition, text, flush=True)
-                for model in ("svm", "cnn"):
+                for model in ("zh_svm",):
                     limits = MODEL_THRESHOLDS[model]
 
                     def predict(transcript):

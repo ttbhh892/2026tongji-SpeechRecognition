@@ -84,7 +84,7 @@ def experiment(rows):
 def noise_summary(rows):
     clean = {(r["model"], r["case"]): r for r in rows if r["condition"] == "clean"}
     output = []
-    for model in ("svm", "cnn"):
+    for model in ("zh_svm",):
         for condition in ("speech", "clicks", "phone"):
             subset = [r for r in rows if r["model"] == model and r["condition"] == condition]
             if len(subset) != 3 or len({r["case"] for r in subset}) != 3:
@@ -99,7 +99,7 @@ def noise_summary(rows):
 
 def public_proxy():
     output = []
-    for model, folder in [("svm", "svm"), ("cnn", "cnn"), ("zh_svm", "emotiontalk_svm")]:
+    for model, folder in [("zh_svm", "emotiontalk_svm")]:
         rows = read_csv(ROOT / "results" / folder / "predictions.csv")
         limits = MODEL_THRESHOLDS[model]
         targets, routes = [], []
@@ -124,7 +124,9 @@ def main():
     report, details = experiment(read_csv(args.cases))
     report["dataset"] = args.cases.name
     report["proxy"] = public_proxy()
-    report["noise"] = noise_summary(read_csv(ROOT / "results/routing/noise.csv"))
+    noise = args.output / "noise.csv"
+    if noise.exists():
+        report["noise"] = noise_summary(read_csv(noise))
     args.output.mkdir(exist_ok=True, parents=True)
     for key, rows in {**report, "decisions": details}.items():
         if isinstance(rows, list):

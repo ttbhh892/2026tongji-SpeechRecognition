@@ -116,16 +116,6 @@ def parse_args() -> argparse.Namespace:
         default=script_dir / "results" / "emotiontalk_svm" / "predictions.csv",
     )
     parser.add_argument(
-        "--svm-predictions",
-        type=Path,
-        default=script_dir / "results" / "svm" / "predictions.csv",
-    )
-    parser.add_argument(
-        "--cnn-predictions",
-        type=Path,
-        default=script_dir / "results" / "cnn" / "predictions.csv",
-    )
-    parser.add_argument(
         "--thresholds",
         type=parse_thresholds,
         default=parse_thresholds("0.40,0.50,0.60,0.70,0.80,0.90"),
@@ -142,8 +132,6 @@ def main() -> None:
     args = parse_args()
     prediction_files = {
         "zh_svm": args.zh_predictions.resolve(),
-        "svm": args.svm_predictions.resolve(),
-        "cnn": args.cnn_predictions.resolve(),
     }
     missing = [f"{model}: {path}" for model, path in prediction_files.items() if not path.is_file()]
     if missing:

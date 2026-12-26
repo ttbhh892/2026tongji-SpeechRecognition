@@ -2,13 +2,12 @@ import { reactive, ref } from 'vue'
 import zh_svm from './zh_svm.json'
 
 export const samples = { zh_svm }
-export type Model = keyof typeof samples | 'zh_cnn'
-export const activeModels: Model[] = ['zh_svm', 'zh_cnn']
-const modelNames: Record<Model, string> = { zh_svm: '中文 SVM', zh_cnn: '中文 CNN' }
+export type Model = keyof typeof samples
+const modelNames: Record<Model, string> = { zh_svm: '中文 SVM' }
 export function modelName(id: string) {
-  return modelNames[id as Model] ?? id
+  return modelNames[id as Model] ?? '历史模型'
 }
-const unavailable = { zh_svm: false, zh_cnn: false }
+const unavailable = { zh_svm: false }
 export type CallTrend = { label: string; score: number; state: string; window_size: number }
 type Snapshot = (typeof zh_svm)[number]['result']
 export type Result = Omit<Snapshot, 'routing'> & {

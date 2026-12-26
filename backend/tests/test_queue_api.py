@@ -11,7 +11,7 @@ import api
 from backend.services.queue_manager import QueueManager
 
 ORIGIN = {"origin": "http://localhost:5173"}
-BODY = dict(call_id="call-001", emotion_model="svm", emotion="neutral", confidence=.92, transcript="投诉")
+BODY = dict(call_id="call-001", emotion_model="zh_svm", emotion="neutral", confidence=.92, transcript="投诉")
 
 
 class QueueApiTests(unittest.TestCase):

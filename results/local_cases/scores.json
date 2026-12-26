@@ -17,23 +17,6 @@
         "sad": 0.139561,
         "fearful": 0.029941
       }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 5.568,
-      "num_chunks": 2,
-      "calibrated": false,
-      "emotion": "neutral",
-      "emotion_zh": "中性",
-      "confidence": 0.331859,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.331859,
-        "angry": 0.254173,
-        "sad": 0.166221,
-        "fearful": 0.247746
-      }
     }
   },
   {
@@ -53,23 +36,6 @@
         "angry": 0.024307,
         "sad": 0.045211,
         "fearful": 0.020097
-      }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 8.704,
-      "num_chunks": 4,
-      "calibrated": false,
-      "emotion": "neutral",
-      "emotion_zh": "中性",
-      "confidence": 0.323806,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.323806,
-        "angry": 0.148551,
-        "sad": 0.223692,
-        "fearful": 0.303951
       }
     }
   },
@@ -91,23 +57,6 @@
         "sad": 0.01966,
         "fearful": 0.004382
       }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 8.0213,
-      "num_chunks": 4,
-      "calibrated": false,
-      "emotion": "neutral",
-      "emotion_zh": "中性",
-      "confidence": 0.353128,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.353128,
-        "angry": 0.151487,
-        "sad": 0.176782,
-        "fearful": 0.318603
-      }
     }
   },
   {
@@ -127,23 +76,6 @@
         "angry": 0.009804,
         "sad": 0.028994,
         "fearful": 0.007726
-      }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 11.904,
-      "num_chunks": 5,
-      "calibrated": false,
-      "emotion": "neutral",
-      "emotion_zh": "中性",
-      "confidence": 0.332484,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.332484,
-        "angry": 0.208009,
-        "sad": 0.164925,
-        "fearful": 0.294583
       }
     }
   },
@@ -165,23 +97,6 @@
         "sad": 0.123822,
         "fearful": 0.031235
       }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 9.4293,
-      "num_chunks": 4,
-      "calibrated": false,
-      "emotion": "neutral",
-      "emotion_zh": "中性",
-      "confidence": 0.37012,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.37012,
-        "angry": 0.101458,
-        "sad": 0.205311,
-        "fearful": 0.323111
-      }
     }
   },
   {
@@ -201,23 +116,6 @@
         "angry": 0.077848,
         "sad": 0.041911,
         "fearful": 0.821144
-      }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 5.6747,
-      "num_chunks": 2,
-      "calibrated": false,
-      "emotion": "sad",
-      "emotion_zh": "悲伤",
-      "confidence": 0.411155,
-      "confidence_level": "medium",
-      "needs_manual_review": false,
-      "probabilities": {
-        "neutral": 0.184518,
-        "angry": 0.061446,
-        "sad": 0.411155,
-        "fearful": 0.342881
       }
     }
   },
@@ -239,23 +137,6 @@
         "sad": 0.774217,
         "fearful": 0.171152
       }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 8.8533,
-      "num_chunks": 4,
-      "calibrated": false,
-      "emotion": "sad",
-      "emotion_zh": "悲伤",
-      "confidence": 0.361367,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.19776,
-        "angry": 0.140816,
-        "sad": 0.361367,
-        "fearful": 0.300056
-      }
     }
   },
   {
@@ -275,23 +156,6 @@
         "angry": 0.009985,
         "sad": 0.93821,
         "fearful": 0.037267
-      }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 11.0933,
-      "num_chunks": 5,
-      "calibrated": false,
-      "emotion": "fearful",
-      "emotion_zh": "恐惧或紧张",
-      "confidence": 0.312339,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.166778,
-        "angry": 0.292531,
-        "sad": 0.228353,
-        "fearful": 0.312339
       }
     }
   },
@@ -313,23 +177,6 @@
         "sad": 0.987786,
         "fearful": 0.002942
       }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 11.9893,
-      "num_chunks": 5,
-      "calibrated": false,
-      "emotion": "fearful",
-      "emotion_zh": "恐惧或紧张",
-      "confidence": 0.356572,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.214252,
-        "angry": 0.179631,
-        "sad": 0.249545,
-        "fearful": 0.356572
-      }
     }
   },
   {
@@ -349,23 +196,6 @@
         "angry": 0.388081,
         "sad": 0.215096,
         "fearful": 0.258855
-      }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 11.0507,
-      "num_chunks": 5,
-      "calibrated": false,
-      "emotion": "fearful",
-      "emotion_zh": "恐惧或紧张",
-      "confidence": 0.311927,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.228665,
-        "angry": 0.280504,
-        "sad": 0.178904,
-        "fearful": 0.311927
       }
     }
   },
@@ -387,23 +217,6 @@
         "sad": 0.135308,
         "fearful": 0.223822
       }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 5.76,
-      "num_chunks": 2,
-      "calibrated": false,
-      "emotion": "angry",
-      "emotion_zh": "愤怒",
-      "confidence": 0.672445,
-      "confidence_level": "medium",
-      "needs_manual_review": false,
-      "probabilities": {
-        "neutral": 0.093922,
-        "angry": 0.672445,
-        "sad": 0.072187,
-        "fearful": 0.161446
-      }
     }
   },
   {
@@ -423,23 +236,6 @@
         "angry": 0.979437,
         "sad": 0.002395,
         "fearful": 0.010878
-      }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 10.1547,
-      "num_chunks": 5,
-      "calibrated": false,
-      "emotion": "angry",
-      "emotion_zh": "愤怒",
-      "confidence": 0.759388,
-      "confidence_level": "high",
-      "needs_manual_review": false,
-      "probabilities": {
-        "neutral": 0.079131,
-        "angry": 0.759388,
-        "sad": 0.04038,
-        "fearful": 0.121101
       }
     }
   },
@@ -461,23 +257,6 @@
         "sad": 0.001082,
         "fearful": 0.011275
       }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 8.4053,
-      "num_chunks": 4,
-      "calibrated": false,
-      "emotion": "angry",
-      "emotion_zh": "愤怒",
-      "confidence": 0.709642,
-      "confidence_level": "high",
-      "needs_manual_review": false,
-      "probabilities": {
-        "neutral": 0.079676,
-        "angry": 0.709642,
-        "sad": 0.066433,
-        "fearful": 0.144249
-      }
     }
   },
   {
@@ -497,23 +276,6 @@
         "angry": 0.307137,
         "sad": 0.101568,
         "fearful": 0.50677
-      }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 15.5733,
-      "num_chunks": 7,
-      "calibrated": false,
-      "emotion": "angry",
-      "emotion_zh": "愤怒",
-      "confidence": 0.815511,
-      "confidence_level": "high",
-      "needs_manual_review": false,
-      "probabilities": {
-        "neutral": 0.072105,
-        "angry": 0.815511,
-        "sad": 0.022438,
-        "fearful": 0.089945
       }
     }
   },
@@ -535,23 +297,6 @@
         "sad": 0.004694,
         "fearful": 0.017329
       }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 10.7307,
-      "num_chunks": 5,
-      "calibrated": false,
-      "emotion": "angry",
-      "emotion_zh": "愤怒",
-      "confidence": 0.783663,
-      "confidence_level": "high",
-      "needs_manual_review": false,
-      "probabilities": {
-        "neutral": 0.065359,
-        "angry": 0.783663,
-        "sad": 0.038627,
-        "fearful": 0.11235
-      }
     }
   },
   {
@@ -571,23 +316,6 @@
         "angry": 0.079124,
         "sad": 0.169155,
         "fearful": 0.065332
-      }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 5.1413,
-      "num_chunks": 2,
-      "calibrated": false,
-      "emotion": "fearful",
-      "emotion_zh": "恐惧或紧张",
-      "confidence": 0.383429,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.152631,
-        "angry": 0.215627,
-        "sad": 0.248313,
-        "fearful": 0.383429
       }
     }
   },
@@ -609,23 +337,6 @@
         "sad": 0.110937,
         "fearful": 0.142175
       }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 8.768,
-      "num_chunks": 4,
-      "calibrated": false,
-      "emotion": "neutral",
-      "emotion_zh": "中性",
-      "confidence": 0.323819,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.323819,
-        "angry": 0.244284,
-        "sad": 0.119683,
-        "fearful": 0.312214
-      }
     }
   },
   {
@@ -645,23 +356,6 @@
         "angry": 0.046657,
         "sad": 0.063913,
         "fearful": 0.838674
-      }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 8.7253,
-      "num_chunks": 4,
-      "calibrated": false,
-      "emotion": "angry",
-      "emotion_zh": "愤怒",
-      "confidence": 0.333842,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.300806,
-        "angry": 0.333842,
-        "sad": 0.089935,
-        "fearful": 0.275418
       }
     }
   },
@@ -683,23 +377,6 @@
         "sad": 0.597893,
         "fearful": 0.101659
       }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 12.3093,
-      "num_chunks": 6,
-      "calibrated": false,
-      "emotion": "fearful",
-      "emotion_zh": "恐惧或紧张",
-      "confidence": 0.396274,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.245006,
-        "angry": 0.149519,
-        "sad": 0.209202,
-        "fearful": 0.396274
-      }
     }
   },
   {
@@ -719,23 +396,6 @@
         "angry": 0.057286,
         "sad": 0.233379,
         "fearful": 0.050567
-      }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 11.7547,
-      "num_chunks": 5,
-      "calibrated": false,
-      "emotion": "fearful",
-      "emotion_zh": "恐惧或紧张",
-      "confidence": 0.348737,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.293795,
-        "angry": 0.192976,
-        "sad": 0.164491,
-        "fearful": 0.348737
       }
     }
   },
@@ -757,23 +417,6 @@
         "sad": 0.966339,
         "fearful": 0.016727
       }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 13.632,
-      "num_chunks": 6,
-      "calibrated": false,
-      "emotion": "fearful",
-      "emotion_zh": "恐惧或紧张",
-      "confidence": 0.353636,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.287515,
-        "angry": 0.197762,
-        "sad": 0.161087,
-        "fearful": 0.353636
-      }
     }
   },
   {
@@ -793,23 +436,6 @@
         "angry": 0.021914,
         "sad": 0.919181,
         "fearful": 0.009442
-      }
-    },
-    "zh_cnn": {
-      "model": "zh_cnn",
-      "duration_sec": 16.7467,
-      "num_chunks": 8,
-      "calibrated": false,
-      "emotion": "fearful",
-      "emotion_zh": "恐惧或紧张",
-      "confidence": 0.358213,
-      "confidence_level": "low",
-      "needs_manual_review": true,
-      "probabilities": {
-        "neutral": 0.32006,
-        "angry": 0.189868,
-        "sad": 0.131859,
-        "fearful": 0.358213
       }
     }
   }

@@ -6,7 +6,7 @@ from routing_engine import route_call
 from backend.algorithms.semantic_risk import analyze_text
 
 
-def route(emotion, confidence, text="", model="svm"):
+def route(emotion, confidence, text="", model="zh_svm"):
     limits = MODEL_THRESHOLDS[model]
     return route_call({"emotion": emotion, "confidence": confidence}, text,
                       limits["medium"], limits["high"])

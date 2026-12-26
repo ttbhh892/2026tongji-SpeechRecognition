@@ -7,7 +7,7 @@ from backend.services.queue_manager import QueueConflict, QueueManager
 
 
 def evidence(key, text="", emotion="neutral", confidence=.9):
-    return dict(call_id=key, source="测试", emotion_model="svm", emotion=emotion,
+    return dict(call_id=key, source="测试", emotion_model="zh_svm", emotion=emotion,
                 confidence=confidence, transcript=text, points=[])
 
 

@@ -46,8 +46,8 @@ class IntegrationTests(unittest.TestCase):
                     expected = route_call(result["emotion_prediction"], result["transcript"],
                                           thresholds["medium"], thresholds["high"], trend=trend)
                     self.assertEqual(result["routing"], expected)
-                    if model == "svm" and item["title"] == "套餐续费咨询":
-                        self.assertEqual(expected["route"], "attention_queue")
+                    if model == "zh_svm" and item["title"] == "套餐续费咨询":
+                        self.assertEqual(expected["route"], "standard_queue")
                     for point in item["points"]:
                         self.assertAlmostEqual(sum(point["values"].values()), 1, places=4)
 
@@ -100,9 +100,9 @@ class IntegrationTests(unittest.TestCase):
                 self.assertEqual(predict.call_args.kwargs["model_path"], api.MODEL_PATHS["zh_svm"])
 
     def test_routing_gate_in_analysis_response(self):
-        with patch("predict_emotion.predict_emotion", return_value={"emotion": "neutral", "confidence": .32}):
+        with patch("predict_emotion_zh.predict_emotion_zh", return_value={"emotion": "neutral", "confidence": .32}):
             response = self.client.post("/api/analyze", files={"audio": ("call.wav", b"audio")},
-                                        data={"emotion_model": "svm", "transcript": "我不想投诉，账户被盗了"})
+                                        data={"emotion_model": "zh_svm", "transcript": "我不想投诉，账户被盗了"})
         self.assertEqual(response.status_code, 200)
         routing = response.json()["routing"]
         self.assertEqual(routing["route"], "manual_review")
@@ -110,11 +110,11 @@ class IntegrationTests(unittest.TestCase):
         self.assertFalse(routing["keyword_hits"]["escalation"])
 
     def test_rescore_wait_and_history(self):
-        body = dict(emotion_model="svm", emotion="angry", confidence=.9, transcript="退款")
+        body = dict(emotion_model="zh_svm", emotion="angry", confidence=.9, transcript="退款")
         for wait, expected in [(0, "attention_queue"), (150, "priority_queue")]:
             r = self.client.post("/api/route", json={**body, "wait_seconds": wait})
             self.assertEqual(r.json()["routing"]["route"], expected)
-        frames = [prediction(a)["emotion_prediction"]["probabilities"] for a in (.1, .4, .8)]
+        frames = [prediction(a)["emotion_prediction"]["probabilities"] for a in (.1, .7, .8)]
         r = self.client.post("/api/route", json={**body, "history": frames}).json()
         self.assertEqual(r["trend"]["state"], "worsening")
         self.assertEqual(r["routing"]["route"], "priority_queue")
@@ -123,15 +123,15 @@ class IntegrationTests(unittest.TestCase):
             self.assertEqual(self.client.post("/api/route", json={**body, **extra}).status_code, 422)
 
     def test_upload_session(self):
-        key = self.client.post("/api/calls?model=svm").json()["call_id"]
+        key = self.client.post("/api/calls?model=zh_svm").json()["call_id"]
         path = "/api/calls/" + key
 
         def submit(number, **extra):
-            form = dict(emotion_model="svm", call_id=key, segment_id=number)
+            form = dict(emotion_model="zh_svm", call_id=key, segment_id=number)
             return self.client.post("/api/analyze", data={**form, **extra}, files={"audio": ("x.wav", b"x")})
 
         with patch.object(api, "analyze_recording", return_value=prediction(.4)):
-            self.assertEqual(submit(1, emotion_model="cnn").status_code, 409)
+            self.assertEqual(submit(1, emotion_model="unknown").status_code, 409)
             self.assertEqual(submit(1, end_sec=10).status_code, 200)
             self.assertEqual(submit(1).status_code, 409)
             self.assertEqual(submit(2, end_sec=11).status_code, 409)
@@ -152,13 +152,13 @@ class IntegrationTests(unittest.TestCase):
             wav.writeframes(bytes(128000))
         data = buffer.getvalue()
         headers = {"origin": "http://localhost:5173"}
-        with patch.object(api, "segment", side_effect=[prediction(a) for a in (.1, .4, .8)]) as segment:
-            with self.client.websocket_connect("/api/stream?model=cnn&asr=false", headers=headers) as ws:
+        with patch.object(api, "segment", side_effect=[prediction(a) for a in (.1, .7, .8)]) as segment:
+            with self.client.websocket_connect("/api/stream?model=zh_svm&asr=false", headers=headers) as ws:
                 ws.send_bytes(data)
                 first = ws.receive_json()
                 self.assertEqual(first["transcript"], "您好")
                 self.assertEqual(first["segment_id"], 1)
-                segment.assert_called_once_with(data, "cnn", False)
+                segment.assert_called_once_with(data, "zh_svm", False)
                 for number in [2, 3]:
                     ws.send_bytes(data)
                     current = ws.receive_json()

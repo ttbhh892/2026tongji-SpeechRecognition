@@ -26,16 +26,16 @@ class TrendTests(unittest.TestCase):
 class SessionTests(unittest.TestCase):
     def setUp(self):
         self.manager = SessionManager(capacity=2, max_segments=2)
-        self.key = self.manager.start("svm", "stream")
+        self.key = self.manager.start("zh_svm", "stream")
         self.result = dict(transcript="你好", emotion_prediction=dict(
             duration_sec=4, emotion="neutral", confidence=1,
             probabilities=dict(neutral=1, sad=0, angry=0, fearful=0)))
 
     def append(self, number):
-        return self.manager.append(self.key, "svm", "stream", number, self.result)
+        return self.manager.append(self.key, "zh_svm", "stream", number, self.result)
 
     def test_isolation_and_order(self):
-        other = self.manager.start("cnn", "stream")
+        other = self.manager.start("zh_svm", "stream")
         self.assertEqual(self.append(1)["end_sec"], 4)
         with self.assertRaises(CallConflict):
             self.append(1)
@@ -46,14 +46,14 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(self.manager.snapshot(self.key)["segments"][1]["start_sec"], 4)
 
     def test_end_and_capacity(self):
-        self.manager.start("cnn", "stream")
+        self.manager.start("zh_svm", "stream")
         with self.assertRaises(CallConflict):
-            self.manager.start("cnn", "stream")
+            self.manager.start("zh_svm", "stream")
         ended = self.manager.snapshot(self.key, True)
         self.assertEqual(ended, self.manager.snapshot(self.key, True))
         with self.assertRaises(CallConflict):
             self.append(1)
-        self.manager.start("cnn", "stream")
+        self.manager.start("zh_svm", "stream")
         with self.assertRaises(KeyError):
             self.manager.snapshot(self.key)
 

@@ -1,6 +1,0 @@
-numpy
-scipy
-soundfile
-torch
-scikit-learn
-matplotlib

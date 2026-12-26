@@ -70,15 +70,15 @@
         "recommended_agent": "高级专员",
         "confidence_level": "high",
         "urgent": false,
-        "routing_score": 0.376688,
-        "fusion_score": 0.376688,
+        "routing_score": 0.35,
+        "fusion_score": 0.35,
         "contributions": {
           "emotion": 0.0,
           "semantic": 0.35,
-          "trend": 0.026688,
+          "trend": 0.0,
           "waiting": 0.0
         },
-        "trend_risk": 0.133441,
+        "trend_risk": 0.0,
         "wait_seconds": 0,
         "waiting_risk": 0.0,
         "score_thresholds": {
@@ -87,8 +87,8 @@
         },
         "acoustic_risk": 0.0,
         "low_confidence": false,
+        "acoustic_uncertain": false,
         "reasons": [
-          "最近5段短暂波动",
           "风险表达：主管、投诉、退款、等了很久、没人处理、怎么还没",
           "高置信度下语义风险达到独立升级门槛"
         ],
@@ -237,14 +237,14 @@
         "confidence_level": "high",
         "urgent": true,
         "routing_score": 1.0,
-        "fusion_score": 0.372265,
+        "fusion_score": 0.35,
         "contributions": {
           "emotion": 0.0,
           "semantic": 0.35,
-          "trend": 0.022265,
+          "trend": 0.0,
           "waiting": 0.0
         },
-        "trend_risk": 0.111325,
+        "trend_risk": 0.0,
         "wait_seconds": 0,
         "waiting_risk": 0.0,
         "score_thresholds": {
@@ -253,8 +253,8 @@
         },
         "acoustic_risk": 0.0,
         "low_confidence": false,
+        "acoustic_uncertain": false,
         "reasons": [
-          "最近5段平稳",
           "紧急风险：不是我花的、被盗、冻结我的账户",
           "紧急语义独立触发优先处理"
         ],
@@ -376,15 +376,15 @@
         "recommended_agent": "常规客服",
         "confidence_level": "high",
         "urgent": false,
-        "routing_score": 0.013174,
-        "fusion_score": 0.013174,
+        "routing_score": 0.0,
+        "fusion_score": 0.0,
         "contributions": {
           "emotion": 0.0,
           "semantic": 0.0,
-          "trend": 0.013174,
+          "trend": 0.0,
           "waiting": 0.0
         },
-        "trend_risk": 0.065868,
+        "trend_risk": 0.0,
         "wait_seconds": 0,
         "waiting_risk": 0.0,
         "score_thresholds": {
@@ -393,8 +393,8 @@
         },
         "acoustic_risk": 0.0,
         "low_confidence": false,
+        "acoustic_uncertain": false,
         "reasons": [
-          "最近5段平稳",
           "融合评分未达到关注门槛"
         ],
         "recommended_script": "您好，请简要描述您遇到的问题，我会协助您处理。",

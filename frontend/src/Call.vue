@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, onDeactivated, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, onDeactivated } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import {
   Mic,
@@ -23,7 +23,6 @@ import {
 } from 'lucide-vue-next'
 import {
   samples,
-  activeModels,
   modelName,
   model,
   status,
@@ -167,41 +166,21 @@ async function example(i: number) {
     }
     return
   }
-  snapshot.value = model.value !== 'zh_cnn'
-  const item = samples[model.value === 'zh_cnn' ? 'zh_svm' : model.value][i]
+  snapshot.value = true
+  const item = samples.zh_svm[i]
   title.value = item.title
-  result.value = model.value === 'zh_cnn' ? undefined : item.result
-  points.value = model.value === 'zh_cnn' ? [] : item.points
+  result.value = item.result
+  points.value = item.points
   text.value = item.result.transcript
   try {
     const res = await fetch('/cases/' + i + '.wav')
     if (!res.ok) throw Error()
     await prepare(new File([await res.blob()], i + '.wav', { type: 'audio/wav' }), id)
-    if (id === version && model.value === 'zh_cnn') {
-      if (status.online && status.models.zh_cnn) await analyze()
-      else error.value = '中文 CNN 尚无预设结果。训练完成并启动后端后，请点击重新分析。'
-    }
   } catch {
     if (id === version) error.value = '案例音频加载失败，请重新选择案例'
   }
 }
 onMounted(() => example(0))
-watch(model, () => {
-  trend.value = undefined
-  callId.value = ''
-  // Comparing models must not overwrite an existing ticket or its history.
-  ticket.value = ''
-  submissionId = ''
-  if (preset.value >= 0 && !corrected.value) example(preset.value)
-  else {
-    version++
-    sampling.value = false
-    result.value = undefined
-    points.value = []
-    sent.value = ''
-    error.value = ''
-  }
-})
 onBeforeRouteLeave(() => {
   if (recording.value) {
     toast('请先结束录音')
@@ -489,7 +468,7 @@ function edit() {
           <optgroup label="实录精选">
             <option v-for="(r, i) in recordings" :key="r.id" :value="samples.zh_svm.length + i">实录 · {{ r.title }}</option>
           </optgroup>
-          <option v-for="(s, i) in samples[model === 'zh_cnn' ? 'zh_svm' : model]" :value="i">案例 · {{ s.title }}</option>
+          <option v-for="(s, i) in samples.zh_svm" :value="i">案例 · {{ s.title }}</option>
         </select></label
       >
       <button class="btn" :disabled="frozen" @click="picker?.click()"><Upload />上传音频</button>
@@ -656,21 +635,10 @@ function edit() {
       <section class="card">
         <div class="row model-row">
           <h2><ChartNoAxesColumn />情绪识别</h2>
-          <div class="switch" role="group" aria-label="情绪识别模型">
-            <button
-              v-for="key in activeModels"
-              :key="key"
-              :aria-pressed="model === key"
-              :disabled="frozen || editing"
-              @click="model = key"
-              :class="{ active: model === key }"
-            >
-              {{ modelName(key) }}
-            </button>
-          </div>
+          <strong>中文 SVM</strong>
         </div>
         <p v-if="status.online && !status.models[model]" class="warn">
-          后端未找到{{ modelName(model) }}权重，请检查服务版本或切换模型。
+          后端未找到{{ modelName(model) }}权重，请检查服务版本及模型路径。
         </p>
         <template v-if="emotion">
           <div class="emotion">
@@ -713,6 +681,6 @@ function edit() {
     </div>
   </div>
   <p class="note foot">
-    实录精选使用本地录音，由所选模型实时分析。原有合成案例含预计算结果。上传支持 WAV、FLAC、OGG、AIFF，最大 25 MB。录音最长 10 分钟。
+    实录精选使用本地录音，由中文 SVM实时分析。原有合成案例含预计算结果。上传支持 WAV、FLAC、OGG、AIFF，最大 25 MB。录音最长 10 分钟。
   </p>
 </template>

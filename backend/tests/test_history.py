@@ -14,12 +14,12 @@ class HistoryTests(unittest.TestCase):
         folder = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(patch.dict(os.environ, EMOROUTE_DB=os.path.join(folder, "test.sqlite3")))
         with TestClient(api.app) as client:
-            key = client.post("/api/calls?model=svm").json()["call_id"]
+            key = client.post("/api/calls?model=zh_svm").json()["call_id"]
             audio = {"audio": ("test.wav", b"audio")}
-            form = {"emotion_model": "svm", "transcript": "我要退款"}
+            form = {"emotion_model": "zh_svm", "transcript": "我要退款"}
             prediction = dict(duration_sec=4, emotion="neutral", confidence=1,
                               probabilities=dict(neutral=1, sad=0, angry=0, fearful=0))
-            with patch("predict_emotion.predict_emotion", return_value=prediction):
+            with patch("predict_emotion_zh.predict_emotion_zh", return_value=prediction):
                 r = client.post("/api/analyze", files=audio, data={**form, "call_id": key, "segment_id": 1})
                 self.assertEqual(r.status_code, 200)
                 client.post(f"/api/calls/{key}/end")

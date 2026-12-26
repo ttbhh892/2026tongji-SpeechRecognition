@@ -17,7 +17,6 @@ export default defineConfig({
   define: {
     __REVIEW__: JSON.stringify({
       zh_svm: reviewRate('emotiontalk_svm'),
-      zh_cnn: reviewRate('emotiontalk_cnn_v2_inverse'),
     }),
   },
   build: {

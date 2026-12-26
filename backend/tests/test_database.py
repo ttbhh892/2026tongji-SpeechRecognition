@@ -11,7 +11,7 @@ from backend.services.session_manager import SessionManager
 
 
 def evidence(key):
-    return dict(call_id=key, source="测试", emotion_model="svm", emotion="angry",
+    return dict(call_id=key, source="测试", emotion_model="zh_svm", emotion="angry",
                 confidence=.9, transcript="退款", points=[])
 
 
@@ -22,12 +22,12 @@ class DatabaseTests(unittest.TestCase):
 
     def test_restart_and_lookup(self):
         sessions = SessionManager(db=self.db)
-        key = sessions.start("svm", "upload")
-        pending = sessions.start("svm", "stream")
-        result = dict(transcript="退款", emotion_model="svm", emotion_prediction=dict(
+        key = sessions.start("zh_svm", "upload")
+        pending = sessions.start("zh_svm", "stream")
+        result = dict(transcript="退款", emotion_model="zh_svm", emotion_prediction=dict(
             duration_sec=4, emotion="neutral", confidence=1, audio_path="private.wav",
             probabilities=dict(neutral=1, sad=0, angry=0, fearful=0)))
-        result = sessions.append(key, "svm", "upload", 1, result)
+        result = sessions.append(key, "zh_svm", "upload", 1, result)
         sessions.snapshot(key, finish=True)
         self.db.summary(key, result)
         db = Database(self.path)

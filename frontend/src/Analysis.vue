@@ -1,16 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onUnmounted, onActivated } from 'vue'
+import { computed, ref, onMounted, onUnmounted, onActivated } from 'vue'
 import { Grid3X3, ChartSpline, ChartColumn } from 'lucide-vue-next'
 import { init, use, type ECharts } from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import { TooltipComponent, GridComponent, LegendComponent } from 'echarts/components'
 import { SVGRenderer } from 'echarts/renderers'
 import zh_svm from '../../results/emotiontalk_svm/metrics.json'
-import zh_cnn from '../../results/emotiontalk_cnn_v2_inverse/metrics.json'
 import { modelName, percent, emotions, names, type Model } from './state'
 use([LineChart, TooltipComponent, GridComponent, LegendComponent, SVGRenderer])
 const model = ref<Model>('zh_svm')
-const models = { zh_svm, zh_cnn }
+const models = { zh_svm }
 const corpus = 'EmotionTalk 中文'
 const stats = computed(() => models[model.value].test_overall)
 const intensity = (count: number, row: number[]) => count / Math.max(1, row.reduce((a, b) => a + b, 0))
@@ -59,9 +58,6 @@ onMounted(() => {
   observer.observe(container.value!)
   draw()
 })
-watch(model, () => {
-  draw()
-})
 onActivated(() => chart?.resize())
 onUnmounted(() => {
   observer?.disconnect()
@@ -74,11 +70,7 @@ onUnmounted(() => {
       <h1>数据分析</h1>
       <p>{{ corpus }}测试集 · {{ stats.num_samples.toLocaleString('zh-CN') }} 条语音</p>
     </div>
-    <div class="switch" role="group" aria-label="实验模型">
-      <button v-for="(_, key) in models" :key="key" :aria-pressed="model === key" :class="{ active: model === key }" @click="model = key">
-        {{ modelName(key) }}
-      </button>
-    </div>
+    <strong>中文 SVM</strong>
   </section>
   <div class="cards">
     <div
@@ -117,7 +109,7 @@ onUnmounted(() => {
     <section class="card">
       <h2><ChartSpline />各类别识别效果</h2>
       <div ref="container" style="height: 265px"></div>
-      <p class="note">展示当前所选中文模型在测试集上的分类指标。</p>
+      <p class="note">展示中文 SVM 在测试集上的分类指标。</p>
     </section>
   </div>
   <section class="card">
@@ -152,7 +144,7 @@ onUnmounted(() => {
       </table>
     </div>
     <p class="note">
-      两个中文模型使用 EmotionTalk 的同一测试划分。人工关注比例按置信度低于
+      中文 SVM 使用 EmotionTalk 测试集。人工关注比例按置信度低于
       0.40 的样本计算，与升级阈值独立，未统计实际人工操作。
     </p>
   </section>

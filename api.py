@@ -29,7 +29,6 @@ from routing_engine import route_call
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 MODEL_PATHS = {
-    "zh_cnn": Path(os.environ.get('EMOROUTE_CNN_MODEL', SCRIPT_DIR / "models" / "cnn_zh_v2_inverse" / "cnn_logmel_zh.pt")),
     "zh_svm": SCRIPT_DIR / "models" / "emotion2vec_svm_zh.joblib",
 }
 ALLOWED_SUFFIXES = {".wav", ".flac", ".ogg", ".aiff", ".aif"}
@@ -83,26 +82,15 @@ def analyze_recording(
     if not model_path.is_file():
         raise FileNotFoundError(f"Model not found: {model_path}")
 
-    if emotion_model == "zh_svm":
-        from predict_emotion_zh import predict_emotion_zh
+    from predict_emotion_zh import predict_emotion_zh
 
-        prediction = predict_emotion_zh(
-            audio_path,
-            model_path=model_path,
-            medium_threshold=medium_threshold,
-            high_threshold=high_threshold,
-            device_name="auto",
-        )
-    else:
-        from predict_emotion_cnn import predict_emotion_cnn
-
-        prediction = predict_emotion_cnn(
-            audio_path,
-            model_path=model_path,
-            medium_threshold=medium_threshold,
-            high_threshold=high_threshold,
-            device_name="auto",
-        )
+    prediction = predict_emotion_zh(
+        audio_path,
+        model_path=model_path,
+        medium_threshold=medium_threshold,
+        high_threshold=high_threshold,
+        device_name="auto",
+    )
 
     routing = route_call(
         prediction,
@@ -235,7 +223,7 @@ class ProbabilityFrame(BaseModel):
 
 
 class CallEvidence(BaseModel):
-    emotion_model: Literal["zh_svm", "zh_cnn"]
+    emotion_model: Literal["zh_svm"]
     emotion: Literal["neutral", "sad", "angry", "fearful"]
     confidence: Probability
     transcript: str = ""
@@ -375,7 +363,7 @@ async def analyze(
     if call_id is not None:
         session_operation(sessions.validate, call_id, emotion_model, "upload", segment_id)
     if emotion_model not in MODEL_PATHS:
-        raise HTTPException(status_code=400, detail="emotion_model must be zh_svm or zh_cnn")
+        raise HTTPException(status_code=400, detail="emotion_model must be zh_svm")
     defaults = MODEL_THRESHOLDS[emotion_model]
     medium = defaults["medium"] if medium_threshold is None else medium_threshold
     high = defaults["high"] if high_threshold is None else high_threshold

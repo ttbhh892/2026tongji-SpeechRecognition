@@ -1,75 +1,19 @@
 # EmoRoute 客服通话情绪路由模拟器
 
-EmoRoute 是一个面向客服通话场景的语音情绪识别与智能路由原型。系统从录音中识别中性、愤怒、悲伤、恐惧/紧张四类情绪，再结合模型置信度和可选的转写文本关键词，将通话分配到普通队列、关注队列、优先队列或人工复核，并给出可解释的路由原因和推荐安抚话术。
+系统只提供中文 SVM（`zh_svm`）。emotion2vec+ base 将音频转换成 768 维特征，类别加权线性 SVM 识别中性、愤怒、悲伤和恐惧。验证集用于温度校准。转写文本、近期情绪趋势和等待时间参与路由评分，文本不作为 SVM 输入。
 
-## 当前成果
+EmotionTalk 测试集共 1,472 条，准确率 72.21%，Macro-F1 为 56.30%。详细指标见 [评估结果](results/emotiontalk_svm/metrics.json)。这些指标不能直接代表真实客服通话的识别效果。
 
-- 中文主模型：EmotionTalk中文对话 + emotion2vec+ base嵌入 + 类别加权线性SVM。
-- 英文基线：CREMA-D/RAVDESS + eGeMAPS + RBF-SVM。
-- 深度学习对照：log-Mel频谱 + 轻量1D-CNN。
-- 中文主模型测试准确率约为 `72.21%`，Macro-F1约为 `56.30%`。
-- 中文主模型路由默认中门槛为 `0.40`，高门槛为 `0.65`。
-- 中门槛 `0.40`：升级精确率约 `73.3%`、召回率约 `62.0%`、误转率约 `9.4%`。
-- 高门槛 `0.65`：升级精确率约 `85.7%`、召回率约 `42.9%`、误转率约 `3.0%`。
+## 本地运行
 
-阈值结果属于测试集敏感性分析，报告中应称为“演示系统工作点”，不能表述为使用测试集调出的最优参数。
-
-## 运行环境
-
-推荐使用 Windows、PowerShell、Python 3.11。以下命令均假设当前目录为：
+首次安装见 [前端与后端联调](frontend/README.md)。已有上级目录虚拟环境时，在仓库根目录执行以下 PowerShell 命令。
 
 ```powershell
-Set-Location 'D:\26autumn\speechrecognition\final'
+npm --prefix frontend run build
+..\.venv\Scripts\python.exe -m uvicorn frontend.server:app --host 127.0.0.1 --port 8000
 ```
 
-项目使用上一级目录中的虚拟环境：
-
-```text
-D:\26autumn\speechrecognition\.venv
-```
-
-安装推理、评估及 API 依赖：
-
-```powershell
-..\.venv\Scripts\python.exe -m pip install -r .\requirements-api.txt
-```
-
-如需训练或使用 CNN，再安装：
-
-```powershell
-..\.venv\Scripts\python.exe -m pip install -r .\requirements-cnn.txt
-```
-
-## 最快使用方法
-
-### 命令行分析一条通话
-
-```powershell
-..\.venv\Scripts\python.exe .\route_call.py `
-  ".\data\processed\audio\test\crema_d\1023\1023_DFA_ANG_XX.wav" `
-  --emotion-model svm `
-  --transcript "我已经等了很久，问题一直没人处理，我要投诉"
-```
-
-保存完整 JSON 结果：
-
-```powershell
-..\.venv\Scripts\python.exe .\route_call.py `
-  ".\data\processed\audio\test\crema_d\1023\1023_DFA_ANG_XX.wav" `
-  --emotion-model svm `
-  --transcript "我已经等了很久，问题一直没人处理，我要投诉" `
-  --output ".\results\routing\demo_route.json"
-```
-
-没有转写文本时，语义分为零。命令行支持手动传入文本，后端接口还支持 Whisper 自动转写。
-
-### 仅进行情绪识别
-
-```powershell
-..\.venv\Scripts\python.exe .\predict_emotion.py ".\example.wav"
-```
-
-返回情绪类别、四类概率、置信度等级以及是否建议人工关注。
+打开 http://127.0.0.1:8000/ 。选择合成案例查看快照，或选择实录、上传音频进行推理。首次使用需要加载 emotion2vec 权重。
 
 ## 通话会话与情绪趋势
 
@@ -77,7 +21,7 @@ D:\26autumn\speechrecognition\.venv
 
 按文件分段提交时，依次调用以下接口。
 
-1. `POST /api/calls?model=svm` 创建会话，保存返回的 `call_id`。可选模型为 svm、cnn、zh_svm。
+1. `POST /api/calls?model=zh_svm` 创建会话，保存返回的 `call_id`。仅支持 zh_svm。
 2. `POST /api/analyze` 在音频表单中附加相同的 `emotion_model`、`call_id` 和递增的 `segment_id`。默认连续计时，抽样窗口可用 `end_sec` 指定原录音中的结束秒数。每段可提供文本或使用 `asr=true`。整段复核时省略会话字段，避免重复计数。
 3. `GET /api/calls/{call_id}` 查询起止时间、状态、分段转写、情绪概率、置信度、时间范围及趋势。
 4. `POST /api/calls/{call_id}/end` 结束会话，可重复调用。编号重复、乱序、时间重叠、模型不匹配或向已结束的会话追加片段会返回 409。未知或已清理的会话返回 404。
@@ -94,7 +38,7 @@ D:\26autumn\speechrecognition\.venv
 
 - `GET /api/features` 返回布尔字段 `asr` 和 `stream`，用于检查 Whisper 包和权重是否存在、分段接口是否启用。
 - `POST /api/transcribe` 以 multipart 字段 `audio` 上传录音，返回 `{"transcript":"..."}`。没有可用权重时返回 503。
-- `WS /api/stream?model=svm&asr=true` 每条二进制消息发送独立的 16 kHz 单声道 PCM16 WAV，建议 4 秒，支持 0.2 至 10 秒，最大 320044 字节。按片段顺序返回与分析接口一致的 JSON。关闭 ASR 或缺少权重时仅分析情绪。浏览器来源须为本机或同主机。错误音频关闭码为 1003，来源或模型不符为 1008。
+- `WS /api/stream?model=zh_svm&asr=true` 每条二进制消息发送独立的 16 kHz 单声道 PCM16 WAV，建议 4 秒，支持 0.2 至 10 秒，最大 320044 字节。按片段顺序返回与分析接口一致的 JSON。关闭 ASR 或缺少权重时仅分析情绪。浏览器来源须为本机或同主机。错误音频关闭码为 1003，来源或模型不符为 1008。
 - `frontend.server:app` 兼容原启动命令，并在存在 `frontend/dist` 时提供静态页面。
 
 启动服务：
@@ -122,7 +66,7 @@ curl.exe -X POST "http://127.0.0.1:8000/api/analyze" `
 | 字段 | 必需 | 说明 |
 | --- | --- | --- |
 | `audio` | 是 | WAV、FLAC、OGG、AIFF 音频，最大 25 MB |
-| `emotion_model` | 否 | `zh_svm`、`svm` 或 `cnn`，默认 `zh_svm` |
+| `emotion_model` | 否 | `zh_svm`（默认） |
 | `transcript` | 否 | 通话转写文本，可用于关键词融合 |
 | `asr` | 否 | 默认为 false。设为 true 且未提供非空文本时自动转写，缺少模型时返回 503 |
 | `wait_seconds` | 否 | 已排队秒数，默认 0，须为非负有限数 |
@@ -171,7 +115,7 @@ curl.exe -X POST "http://127.0.0.1:8000/api/analyze" `
 
 语义规则位于 `semantic_risk.py`。紧急安全、投诉升级、退款、等待、质问、不满分别计 1、0.70、0.35、0.35、0.40、0.35。同一类只计一次，各类相加最高 1。直接否定的风险词不计分，例如“我不是要投诉”。“是不是诈骗”“不是我花的”仍按安全风险处理。命中位置 `keyword_spans` 为当前转写中按 Unicode 字符计的左闭右开区间。规则仅处理常见措辞，不能可靠判断反讽、复杂否定或转述。
 
-`routing_engine.py` 根据情绪模型的置信度分档。默认中档下限为 0.40，高档下限分别为 SVM 0.50、中文 SVM 0.65、CNN 0.70。恰好等于门槛时进入更高一档。这里的置信度来自情绪识别，与 ASR 转写准确率无关。
+`routing_engine.py` 根据情绪模型的置信度分档。默认中档下限为 0.40，高档下限为 0.65。恰好等于门槛时进入更高一档。这里的置信度来自情绪识别，与 ASR 转写准确率无关。
 
 | 条件（按优先顺序） | 去向 |
 | --- | --- |
@@ -194,7 +138,7 @@ curl.exe -X POST "http://127.0.0.1:8000/api/analyze" `
 通过 `POST /api/route` 提交 JSON 可复用预测结果重算，无需再次处理音频。该模拟接口按模型默认置信度门槛判断，`history` 可省略，或按时间先后传入最近至多 5 段的四类概率，每段概率之和应为 1。
 
 ```json
-{"emotion_model":"svm","emotion":"angry","confidence":0.9,"transcript":"退款","wait_seconds":150,"history":[]}
+{"emotion_model":"zh_svm","emotion":"angry","confidence":0.9,"transcript":"退款","wait_seconds":150,"history":[]}
 ```
 
 该例从刚入队时的 0.4375 分（关注）升至 0.4875 分（优先）。队列服务采用后端计时，忽略客户端传入的等待秒数和路由结论。
@@ -219,7 +163,7 @@ curl.exe -X POST "http://127.0.0.1:8000/api/analyze" `
 {
   "call_id": "demo-001",
   "source": "退款进度咨询",
-  "emotion_model": "svm",
+  "emotion_model": "zh_svm",
   "emotion": "angry",
   "confidence": 0.9,
   "transcript": "申请退款",
@@ -263,74 +207,11 @@ $env:EMOROUTE_DB = "D:\2026tongji-SpeechRecognition\data\demo.sqlite3"
 ..\.venv\Scripts\python.exe -m unittest discover -s .\tests -p "test_*.py" -v
 ```
 
-接口启动后，先访问 `/api/health`，确认 `models.svm` 为 `true`，再上传一条 WAV 音频测试 `/api/analyze`。
+接口启动后，先访问 `/api/health`，确认 `models.zh_svm` 为 `true`，再上传一条 WAV 音频测试 `/api/analyze`。
 
-## 多信号消融与系统测试
+## 路由评估
 
-查看 [实验报告](results/routing/REPORT.md)、[对比图](results/routing/ablation.png) 与 [逐例决策](results/routing/ablation_decisions.csv)。数据分析页新增模拟场景对比、两项独立的门槛实验及音频扰动结果。前端读入构建时的 JSON，重新计算后需重新构建。
-
-## 路由阈值实验
-
-已有 SVM 和 CNN 预测文件时，可直接运行：
-
-```powershell
-..\.venv\Scripts\python.exe .\evaluate_routing_thresholds.py `
-  --thresholds "0.40,0.45,0.50,0.55,0.60,0.65,0.70,0.75,0.80,0.85,0.90"
-```
-
-结果保存在 `results/routing/`：
-
-- `threshold_sensitivity.csv`：各阈值的完整数值；
-- `threshold_sensitivity.json`：结构化实验结果；
-- `threshold_sensitivity.png`：精确率、召回率、漏转率和误转率曲线。
-
-## 从数据重新训练英文基线 SVM
-
-原始数据准备完毕后，按以下顺序运行：
-
-```powershell
-..\.venv\Scripts\python.exe .\prepare_emotion_data.py
-```
-
-```powershell
-..\.venv\Scripts\python.exe .\verify_emotion_data.py
-```
-
-```powershell
-..\.venv\Scripts\python.exe .\extract_egemaps.py --workers 4
-```
-
-```powershell
-..\.venv\Scripts\python.exe .\train_svm.py
-```
-
-流程使用 CREMA-D 和 RAVDESS，统一为 16 kHz 单声道，并按说话人划分训练集、验证集和测试集，避免同一说话人跨集合造成数据泄漏。
-
-训练完成后主要生成：
-
-```text
-models/svm_egemaps.joblib
-results/svm/metrics.json
-results/svm/classification_report.csv
-results/svm/confusion_matrix.png
-results/svm/predictions.csv
-```
-
-## CNN 对照实验
-
-训练：
-
-```powershell
-..\.venv\Scripts\python.exe .\train_cnn.py --device auto --epochs 50 --batch-size 32 --workers 0
-```
-
-单条音频推理：
-
-```powershell
-..\.venv\Scripts\python.exe .\predict_emotion_cnn.py ".\example.wav" --device auto
-```
-
-CNN 当前用于实验对比，不作为系统默认模型。
+运行 `python evaluate_routing_thresholds.py` 生成阈值报告。运行 `python -m backend.experiments.evaluate_ablation` 复现消融实验。如需噪声评估，先运行 `python -m backend.experiments.evaluate_noise` 生成中文 SVM 的 noise.csv。
 
 ## 重新训练中文主模型
 
@@ -343,32 +224,6 @@ CNN 当前用于实验对比，不作为系统默认模型。
 ```
 
 生成的中文模型为 `models/emotion2vec_svm_zh.joblib`。
-
-## 主要目录
-
-```text
-final/
-├── api.py                         # 前端调用的 FastAPI 服务
-├── route_call.py                  # 单条通话完整流程
-├── routing_engine.py              # 关键词融合和路由规则
-├── predict_emotion.py             # SVM 单条音频推理
-├── predict_emotion_zh.py          # 中文emotion2vec+SVM推理
-├── prepare_emotiontalk.py         # EmotionTalk中文数据处理
-├── extract_emotion2vec.py         # emotion2vec嵌入提取
-├── train_emotion2vec_svm.py       # 中文分类器训练与评估
-├── train_svm.py                   # SVM 训练与评估
-├── extract_egemaps.py             # eGeMAPS 特征提取
-├── prepare_emotion_data.py        # 数据清洗、转换与划分
-├── verify_emotion_data.py         # 数据验证
-├── emotion_cnn.py                 # CNN 公共模型组件
-├── train_cnn.py                   # CNN 训练与评估
-├── predict_emotion_cnn.py         # CNN 推理
-├── evaluate_routing_thresholds.py # 路由阈值敏感性实验
-├── models/                        # 已训练模型
-├── results/                       # 实验结果
-├── tests/                         # 单元测试
-└── data/                          # 数据、元数据与特征
-```
 
 ## 使用限制
 

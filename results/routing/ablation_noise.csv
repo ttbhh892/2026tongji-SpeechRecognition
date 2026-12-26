@@ -1,7 +1,0 @@
-﻿model,condition,n,emotion_changes,route_changes,transcript_changes
-svm,speech,3,0,0,2
-svm,clicks,3,0,0,1
-svm,phone,3,0,0,2
-cnn,speech,3,0,0,2
-cnn,clicks,3,0,0,1
-cnn,phone,3,0,0,2

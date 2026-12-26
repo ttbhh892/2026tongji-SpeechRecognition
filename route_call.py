@@ -10,7 +10,6 @@ from routing_engine import route_call
 
 
 MODEL_THRESHOLDS = {
-    "zh_cnn": {"medium": 0.40, "high": 0.70},  # Provisional; validate after training.
     "zh_svm": {"medium": 0.40, "high": 0.65},
 }
 
@@ -57,26 +56,15 @@ def main() -> None:
     )
     high_threshold = args.high_threshold if args.high_threshold is not None else defaults["high"]
 
-    if args.emotion_model == "zh_svm":
-        from predict_emotion_zh import predict_emotion_zh
+    from predict_emotion_zh import predict_emotion_zh
 
-        prediction = predict_emotion_zh(
-            args.audio,
-            model_path=args.model,
-            medium_threshold=medium_threshold,
-            high_threshold=high_threshold,
-            device_name=args.device,
-        )
-    else:
-        from predict_emotion_cnn import predict_emotion_cnn
-
-        prediction = predict_emotion_cnn(
-            args.audio,
-            model_path=args.model or (Path(__file__).resolve().parent / "models" / "cnn_zh_v2_inverse" / "cnn_logmel_zh.pt" if args.emotion_model == "zh_cnn" else None),
-            medium_threshold=medium_threshold,
-            high_threshold=high_threshold,
-            device_name=args.device,
-        )
+    prediction = predict_emotion_zh(
+        args.audio,
+        model_path=args.model,
+        medium_threshold=medium_threshold,
+        high_threshold=high_threshold,
+        device_name=args.device,
+    )
 
     routing = route_call(
         prediction,

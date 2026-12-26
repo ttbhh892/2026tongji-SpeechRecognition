@@ -39,7 +39,8 @@ class AblationTests(unittest.TestCase):
             self.assertEqual(report[key], saved[key])
         self.assertEqual(details, read_csv(path / "ablation_decisions.csv"))
         self.assertEqual(saved["proxy"], public_proxy())
-        self.assertEqual(saved["noise"], noise_summary(read_csv(path / "noise.csv")))
+        if (path / "noise.csv").exists():
+            self.assertEqual(saved["noise"], noise_summary(read_csv(path / "noise.csv")))
         for metric in ("tp", "fp"):
             values = [r[metric] for r in report["thresholds"]]
             self.assertEqual(values, sorted(values, reverse=True))
