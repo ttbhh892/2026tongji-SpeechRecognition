@@ -5,24 +5,15 @@ import { init, use, type ECharts } from 'echarts/core'
 import { LineChart } from 'echarts/charts'
 import { TooltipComponent, GridComponent, LegendComponent } from 'echarts/components'
 import { SVGRenderer } from 'echarts/renderers'
-import Experiments from './Experiments.vue'
 import zh_svm from '../../results/emotiontalk_svm/metrics.json'
-import zhPoint from '../../results/emotiontalk_svm/operating_point.json'
-import svm from '../../results/svm/metrics.json'
-import cnn from '../../results/cnn/metrics.json'
-import curves from '../../results/routing/threshold_sensitivity.json'
+import zh_cnn from '../../results/emotiontalk_cnn_v2_inverse/metrics.json'
 import { modelName, percent, emotions, names, type Model } from './state'
 use([LineChart, TooltipComponent, GridComponent, LegendComponent, SVGRenderer])
 const model = ref<Model>('zh_svm')
-const models = { zh_svm, svm, cnn }
-const operatingPoints = { zh_svm: zhPoint.high_threshold, svm: 0.50, cnn: 0.70 }
-const corpus = computed(() => model.value === 'zh_svm' ? 'EmotionTalk 中文' : 'CREMA-D 与 RAVDESS 英文')
+const models = { zh_svm, zh_cnn }
+const corpus = 'EmotionTalk 中文'
 const stats = computed(() => models[model.value].test_overall)
-const results = computed(() => curves.models[model.value].threshold_results)
-const defaultIndex = () => Math.max(0, results.value.findIndex((r) => r.threshold === operatingPoints[model.value]))
 const intensity = (count: number, row: number[]) => count / Math.max(1, row.reduce((a, b) => a + b, 0))
-const level = ref(defaultIndex())
-const item = computed(() => results.value[level.value])
 declare const __REVIEW__: Record<Model, number>
 const review = computed(() => __REVIEW__[model.value])
 const container = ref<HTMLElement>()
@@ -30,9 +21,9 @@ let chart: ECharts
 let observer: ResizeObserver
 function draw() {
   const series = [
-    ['recall', '高风险召回率'],
-    ['false_route_rate', '误升级率'],
-    ['miss_rate', '漏转率'],
+    ['precision', '精确率'],
+    ['recall', '召回率'],
+    ['f1-score', 'F1'],
   ] as const
   chart.setOption({
     animation: false,
@@ -43,7 +34,7 @@ function draw() {
     xAxis: {
       type: 'category',
       boundaryGap: false,
-      data: results.value.map((x) => x.threshold.toFixed(2)),
+      data: emotions.map((e) => names[e]),
     },
     yAxis: {
       type: 'value',
@@ -56,7 +47,7 @@ function draw() {
       name,
       symbol: 'circle',
       symbolSize: 7,
-      data: results.value.map((x) => +(100 * x[key]).toFixed(2)),
+      data: emotions.map((e) => +(100 * stats.value.classification_report[e][key]).toFixed(2)),
     })),
   })
 }
@@ -69,7 +60,6 @@ onMounted(() => {
   draw()
 })
 watch(model, () => {
-  level.value = defaultIndex()
   draw()
 })
 onActivated(() => chart?.resize())
@@ -125,24 +115,9 @@ onUnmounted(() => {
       </div>
     </section>
     <section class="card">
-      <h2><ChartSpline />单情绪置信度实验</h2>
+      <h2><ChartSpline />各类别识别效果</h2>
       <div ref="container" style="height: 265px"></div>
-      <label class="row"
-        >升级阈值
-        <input type="range" v-model.number="level" min="0" :max="results.length - 1" step="1" /><b>{{
-          item.threshold.toFixed(2)
-        }}</b></label
-      >
-      <div class="metrics">
-        <span
-          v-for="(n, k) in {
-            高风险召回率: item.recall,
-            误升级率: item.false_route_rate,
-            升级精确率: item.precision,
-          }"
-          >{{ k }} <b>{{ percent(n) }}</b></span
-        >
-      </div>
+      <p class="note">展示当前所选中文模型在测试集上的分类指标。</p>
     </section>
   </div>
   <section class="card">
@@ -177,9 +152,8 @@ onUnmounted(() => {
       </table>
     </div>
     <p class="note">
-      中文与英文模型使用不同测试集，宏平均仅供各自参考。阈值实验将愤怒和紧张视为高风险，仅反映测试集敏感性。人工关注比例按置信度低于
+      两个中文模型使用 EmotionTalk 的同一测试划分。人工关注比例按置信度低于
       0.40 的样本计算，与升级阈值独立，未统计实际人工操作。
     </p>
   </section>
-  <Experiments />
 </template>

@@ -1,0 +1,6 @@
+{
+  "best_epoch": 29,
+  "validation_macro_f1": 0.5099797845120387,
+  "class_weight_power": 1.0,
+  "checkpoint": "D:\\26autumn\\speechrecognition\\final\\models\\cnn_zh_v2_inverse\\cnn_logmel_zh.pt"
+}

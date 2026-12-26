@@ -18,7 +18,7 @@ class TrendTests(unittest.TestCase):
                 self.assertEqual(analyze_trend(samples)["state"], expected)
 
     def test_scores(self):
-        self.assertEqual(emotion_risk(dict(neutral=.5, sad=0, angry=.3, fearful=.2)), .46)
+        self.assertEqual(emotion_risk(dict(neutral=.5, sad=0, angry=.3, fearful=.2)), 0.0)
         self.assertEqual(analyze_trend([0, 0, 1])["score"], .5)
         self.assertEqual(analyze_trend([1]*8)["window_size"], 5)
 

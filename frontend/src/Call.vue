@@ -23,6 +23,7 @@ import {
 } from 'lucide-vue-next'
 import {
   samples,
+  activeModels,
   modelName,
   model,
   status,
@@ -45,6 +46,7 @@ import {
 } from './state'
 import { connect, wav, capture, peaks } from './audio'
 import Trend from './Trend.vue'
+import recordings from './recordings.json'
 
 const router = useRouter()
 const player = ref<HTMLAudioElement>()
@@ -148,16 +150,37 @@ async function example(i: number) {
   reset()
   const id = version
   preset.value = i
-  snapshot.value = true
-  const item = samples[model.value][i]
+  const recording = recordings[i - samples.zh_svm.length]
+  if (recording) {
+    title.value = recording.title
+    text.value = recording.transcript
+    try {
+      const name = 'recording-' + recording.id + '.wav'
+      const response = await fetch('/cases/' + name)
+      if (!response.ok) throw Error()
+      await prepare(new File([await response.blob()], name, { type: 'audio/wav' }), id)
+      if (id !== version) return
+      if (status.online && status.models[model.value]) await analyze()
+      else error.value = '录音已加载，连接模型服务后请点击重新分析。'
+    } catch {
+      if (id === version) error.value = '录音加载失败，请重新选择案例'
+    }
+    return
+  }
+  snapshot.value = model.value !== 'zh_cnn'
+  const item = samples[model.value === 'zh_cnn' ? 'zh_svm' : model.value][i]
   title.value = item.title
-  result.value = item.result
-  points.value = item.points
+  result.value = model.value === 'zh_cnn' ? undefined : item.result
+  points.value = model.value === 'zh_cnn' ? [] : item.points
   text.value = item.result.transcript
   try {
     const res = await fetch('/cases/' + i + '.wav')
     if (!res.ok) throw Error()
     await prepare(new File([await res.blob()], i + '.wav', { type: 'audio/wav' }), id)
+    if (id === version && model.value === 'zh_cnn') {
+      if (status.online && status.models.zh_cnn) await analyze()
+      else error.value = '中文 CNN 尚无预设结果。训练完成并启动后端后，请点击重新分析。'
+    }
   } catch {
     if (id === version) error.value = '案例音频加载失败，请重新选择案例'
   }
@@ -276,7 +299,7 @@ async function analyze(auto = false) {
   form.append('emotion_model', model.value)
   result.value = undefined
   try {
-    if (auto && status.asr) {
+    if (auto && status.asr && !text.value.trim()) {
       busy.value = '正在转写'
       try {
         text.value = (await request('transcribe', form)).transcript
@@ -463,7 +486,10 @@ function edit() {
           @change="example(Number(($event.target as HTMLSelectElement).value))"
         >
           <option disabled :value="-1">预设案例</option>
-          <option v-for="(s, i) in samples[model]" :value="i">案例 · {{ s.title }}</option>
+          <optgroup label="实录精选">
+            <option v-for="(r, i) in recordings" :key="r.id" :value="samples.zh_svm.length + i">实录 · {{ r.title }}</option>
+          </optgroup>
+          <option v-for="(s, i) in samples[model === 'zh_cnn' ? 'zh_svm' : model]" :value="i">案例 · {{ s.title }}</option>
         </select></label
       >
       <button class="btn" :disabled="frozen" @click="picker?.click()"><Upload />上传音频</button>
@@ -550,7 +576,7 @@ function edit() {
               corrected
                 ? '人工修订'
                 : preset >= 0
-                  ? '案例原文'
+                  ? preset >= samples.zh_svm.length ? '录音转写' : '案例原文'
                   : status.asr
                     ? 'Whisper · 中文'
                     : '手动补充'
@@ -632,7 +658,7 @@ function edit() {
           <h2><ChartNoAxesColumn />情绪识别</h2>
           <div class="switch" role="group" aria-label="情绪识别模型">
             <button
-              v-for="(_, key) in samples"
+              v-for="key in activeModels"
               :key="key"
               :aria-pressed="model === key"
               :disabled="frozen || editing"
@@ -687,6 +713,6 @@ function edit() {
     </div>
   </div>
   <p class="note foot">
-    预设案例使用合成语音与模型预计算结果。上传支持 WAV、FLAC、OGG、AIFF，最大 25 MB。录音最长 10 分钟。
+    实录精选使用本地录音，由所选模型实时分析。原有合成案例含预计算结果。上传支持 WAV、FLAC、OGG、AIFF，最大 25 MB。录音最长 10 分钟。
   </p>
 </template>

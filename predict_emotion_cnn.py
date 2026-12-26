@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 import torch
+from cnn_calibration import calibrate_probabilities
 
 from emotion_cnn import (
     EMOTION_ZH,
@@ -74,16 +75,20 @@ def predict_emotion_cnn(
     waveforms = torch.from_numpy(np.stack(chunks)).to(device)
     with torch.inference_mode():
         features = extractor(waveforms)
-        probabilities = torch.softmax(model(features), dim=1).mean(dim=0).cpu().numpy()
+        probabilities = torch.cat([
+            torch.softmax(model(part), dim=1) for part in features.split(64)
+        ]).mean(dim=0).cpu().numpy()
 
+    probabilities = calibrate_probabilities(probabilities, checkpoint.get('calibration'))
     predicted_id = int(np.argmax(probabilities))
     predicted_label = label_names[predicted_id]
     confidence = float(probabilities[predicted_id])
     return {
-        "model": "cnn_logmel",
+        "model": checkpoint.get("model_id", "cnn_logmel"),
         "audio_path": audio_path.as_posix(),
         "duration_sec": round(len(signal) / TARGET_SR, 4),
         "num_chunks": len(chunks),
+        "calibrated": bool(checkpoint.get('calibration')),
         "emotion": predicted_label,
         "emotion_zh": EMOTION_ZH.get(predicted_label, predicted_label),
         "confidence": round(confidence, 6),

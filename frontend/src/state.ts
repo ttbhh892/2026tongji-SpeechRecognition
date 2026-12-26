@@ -1,17 +1,16 @@
 import { reactive, ref } from 'vue'
 import zh_svm from './zh_svm.json'
-import svm from './svm.json'
-import cnn from './cnn.json'
 
-export const samples = { zh_svm, svm, cnn }
-export type Model = keyof typeof samples
-const modelNames: Record<Model, string> = { zh_svm: '中文 SVM', svm: '英文 SVM', cnn: '英文 CNN' }
+export const samples = { zh_svm }
+export type Model = keyof typeof samples | 'zh_cnn'
+export const activeModels: Model[] = ['zh_svm', 'zh_cnn']
+const modelNames: Record<Model, string> = { zh_svm: '中文 SVM', zh_cnn: '中文 CNN' }
 export function modelName(id: string) {
   return modelNames[id as Model] ?? id
 }
-const unavailable = { zh_svm: false, svm: false, cnn: false }
+const unavailable = { zh_svm: false, zh_cnn: false }
 export type CallTrend = { label: string; score: number; state: string; window_size: number }
-type Snapshot = (typeof svm)[number]['result']
+type Snapshot = (typeof zh_svm)[number]['result']
 export type Result = Omit<Snapshot, 'routing'> & {
   routing: Omit<Snapshot['routing'], 'keyword_hits' | 'keyword_spans'> & {
     keyword_hits: Record<string, string[]>
@@ -22,10 +21,10 @@ export type Result = Omit<Snapshot, 'routing'> & {
   end_sec?: number
   trend?: CallTrend
 }
-export type Point = (typeof svm)[number]['points'][number]
+export type Point = (typeof zh_svm)[number]['points'][number]
 export type Emotion = keyof Point['values']
 export const emotions: Emotion[] = ['neutral', 'angry', 'sad', 'fearful']
-export const names = { neutral: '中性', angry: '愤怒', sad: '悲伤', fearful: '紧张' }
+export const names = { neutral: '中性', angry: '愤怒', sad: '悲伤', fearful: '恐惧' }
 export const colors = ['#0c9984', '#ef795a', '#6389dc', '#a181d6']
 export const percent = (n: number, digits = 1) => (100 * n).toFixed(digits) + '%'
 export const clock = (s: number) =>
@@ -89,7 +88,7 @@ export function entry(result: Result, points: Point[], source: string, age = 0):
   return { id: 'ER-' + ++serial, since: Date.now() - age * 1000, result, points, source, handled: false }
 }
 export const demoQueue = ref<Entry[]>(
-  [cnn[0], svm[1], cnn[2]].map((c, i) =>
+  [zh_svm[0], zh_svm[1], zh_svm[2]].map((c, i) =>
     entry(
       c.result,
       c.points,

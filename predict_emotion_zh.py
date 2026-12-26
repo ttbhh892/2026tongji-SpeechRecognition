@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import tempfile
 import threading
@@ -44,6 +45,10 @@ def load_classifier(model_path: str) -> dict[str, Any]:
 @lru_cache(maxsize=2)
 def load_embedding_model(model_id: str, hub: str, device: str):
     _, AutoModel = import_dependencies()
+    if model_id == "iic/emotion2vec_plus_base" and hub in ("ms", "modelscope"):
+        local = Path.home() / ".cache/modelscope/models/iic--emotion2vec_plus_base/snapshots/master"
+        if os.getenv("FUNASR_MODELSCOPE_LOCAL_ONLY") == "1" and (local / "model.pt").is_file():
+            model_id = str(local)
     return AutoModel(
         model=model_id,
         hub=hub,

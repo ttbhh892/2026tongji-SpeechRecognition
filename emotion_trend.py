@@ -1,5 +1,6 @@
 """Short-window emotion trend estimates, independent of routing thresholds."""
 from routing_engine import RISK_PRIORS
+from math import isfinite
 
 WINDOW = 5
 LABELS = {
@@ -8,8 +9,21 @@ LABELS = {
 }
 
 
-def emotion_risk(probabilities: dict[str, float]) -> float:
-    return round(min(1.0, sum(probabilities[k] * w for k, w in RISK_PRIORS.items())), 6)
+def emotion_risk(probabilities: dict[str, float], confidence_threshold: float = 0.65,
+                 margin_threshold: float = 0.20) -> float:
+    """Only decisive negative predictions contribute acoustic trend risk.
+
+    Zero means insufficient negative evidence, not confirmed absence of risk.
+    Text risk and waiting-time rules remain independent of this calculation.
+    """
+    values = {k: float(probabilities[k]) for k in RISK_PRIORS}
+    if any(not isfinite(v) or not 0 <= v <= 1 for v in values.values()) or abs(sum(values.values()) - 1) > 1e-3:
+        raise ValueError('Emotion probabilities must sum to one')
+    ranked = sorted(values, key=values.get, reverse=True)
+    first, second = ranked[:2]
+    if values[first] < confidence_threshold or values[first] - values[second] < margin_threshold:
+        return 0.0
+    return round(RISK_PRIORS[first] * values[first], 6)
 
 
 def analyze_trend(history: list[float]) -> dict:

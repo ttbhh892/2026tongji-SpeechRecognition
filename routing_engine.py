@@ -78,6 +78,13 @@ def route_call(
     # Missing history contributes zero. Never inflate a single model result by
     # redistributing missing weights to the remaining signals.
     use_emotion = not apply_gate or level == "high"
+    probabilities = prediction.get('probabilities')
+    uncertain = level != 'high'
+    if probabilities:
+        ranked = sorted((float(v) for v in probabilities.values()), reverse=True)
+        uncertain = uncertain or ranked[0] - ranked[1] < 0.20
+        if apply_gate and uncertain:
+            use_emotion = False
     acoustic_risk = RISK_PRIORS[emotion] * confidence if use_emotion else 0.0
     trend_risk = 0.0
     if use_emotion and trend and trend["window_size"] >= 3:
@@ -146,6 +153,7 @@ def route_call(
         "score_thresholds": {"attention": ATTENTION_THRESHOLD, "priority": priority_threshold},
         "acoustic_risk": round(acoustic_risk, 6),
         "low_confidence": level == "low",
+        "acoustic_uncertain": uncertain,
         "reasons": reasons,
         "recommended_script": recommend_script(route, urgent),
         "thresholds": {"medium": medium_threshold, "high": high_threshold},

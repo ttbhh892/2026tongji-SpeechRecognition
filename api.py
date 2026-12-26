@@ -29,9 +29,8 @@ from routing_engine import route_call
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 MODEL_PATHS = {
+    "zh_cnn": Path(os.environ.get('EMOROUTE_CNN_MODEL', SCRIPT_DIR / "models" / "cnn_zh_v2_inverse" / "cnn_logmel_zh.pt")),
     "zh_svm": SCRIPT_DIR / "models" / "emotion2vec_svm_zh.joblib",
-    "svm": SCRIPT_DIR / "models" / "svm_egemaps.joblib",
-    "cnn": SCRIPT_DIR / "models" / "cnn_logmel.pt",
 }
 ALLOWED_SUFFIXES = {".wav", ".flac", ".ogg", ".aiff", ".aif"}
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
@@ -93,15 +92,6 @@ def analyze_recording(
             medium_threshold=medium_threshold,
             high_threshold=high_threshold,
             device_name="auto",
-        )
-    elif emotion_model == "svm":
-        from predict_emotion import predict_emotion
-
-        prediction = predict_emotion(
-            audio_path,
-            model_path=model_path,
-            medium_threshold=medium_threshold,
-            high_threshold=high_threshold,
         )
     else:
         from predict_emotion_cnn import predict_emotion_cnn
@@ -211,7 +201,7 @@ def history_detail(call_id: str):
 
 
 @app.post("/api/calls", status_code=201)
-async def start_call(model: str = "svm"):
+async def start_call(model: str = "zh_svm"):
     if model not in MODEL_PATHS:
         raise HTTPException(400, "未知情绪模型")
     key = session_operation(sessions.start, model, "upload")
@@ -245,7 +235,7 @@ class ProbabilityFrame(BaseModel):
 
 
 class CallEvidence(BaseModel):
-    emotion_model: Literal["svm", "cnn", "zh_svm"]
+    emotion_model: Literal["zh_svm", "zh_cnn"]
     emotion: Literal["neutral", "sad", "angry", "fearful"]
     confidence: Probability
     transcript: str = ""
@@ -385,7 +375,7 @@ async def analyze(
     if call_id is not None:
         session_operation(sessions.validate, call_id, emotion_model, "upload", segment_id)
     if emotion_model not in MODEL_PATHS:
-        raise HTTPException(status_code=400, detail="emotion_model must be 'zh_svm', 'svm', or 'cnn'")
+        raise HTTPException(status_code=400, detail="emotion_model must be zh_svm or zh_cnn")
     defaults = MODEL_THRESHOLDS[emotion_model]
     medium = defaults["medium"] if medium_threshold is None else medium_threshold
     high = defaults["high"] if high_threshold is None else high_threshold
@@ -437,7 +427,7 @@ def segment(content: bytes, model: str, use_asr: bool) -> dict:
 
 
 @app.websocket("/api/stream")
-async def stream(ws: WebSocket, model: str = "svm", asr: bool = True):
+async def stream(ws: WebSocket, model: str = "zh_svm", asr: bool = True):
     origin = urlsplit(ws.headers.get("origin", ""))
     if origin.hostname not in ("127.0.0.1", "localhost", "::1", ws.url.hostname) or model not in MODEL_PATHS:
         return await ws.close(code=1008)

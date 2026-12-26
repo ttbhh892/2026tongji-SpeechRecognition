@@ -26,6 +26,7 @@ from emotion_cnn import (
     fix_audio_length,
     load_audio,
     load_checkpoint,
+    split_audio_chunks,
 )
 
 
@@ -91,14 +92,24 @@ class EmotionDataset(Dataset):
         row = self.rows[index]
         audio_path = self.data_root / Path(row["output_path"])
         signal = load_audio(audio_path)
-        signal = fix_audio_length(signal, self.target_length, training=self.training)
         if self.training:
+            signal = fix_audio_length(signal, self.target_length, training=True)
             signal = augment_waveform(signal)
+            chunks = [signal]
+        else:
+            # Identical windows and probability averaging to deployed inference.
+            chunks = split_audio_chunks(signal, self.target_length, overlap=0.5)
         with torch.no_grad():
-            features = self.extractor(torch.from_numpy(signal)).squeeze(0)
+            features = self.extractor(torch.from_numpy(np.stack(chunks)))
         if self.training:
             features = apply_spec_augment(features)
         return features, int(row["label"]), index
+
+
+def collate_recordings(batch):
+    features, labels, indices = zip(*batch)
+    return (torch.cat(features), torch.tensor(labels), torch.tensor(indices),
+            [len(item) for item in features])
 
 
 def make_loader(
@@ -115,6 +126,7 @@ def make_loader(
         num_workers=workers,
         pin_memory=device.type == "cuda",
         persistent_workers=workers > 0,
+        collate_fn=collate_recordings,
     )
 
 
@@ -134,20 +146,31 @@ def run_epoch(
     all_probabilities: list[np.ndarray] = []
     all_indices: list[int] = []
 
-    for features, labels, indices in loader:
+    for features, labels, indices, chunk_counts in loader:
         features = features.to(device, non_blocking=True)
         labels = labels.to(device, non_blocking=True)
         if training:
             optimizer.zero_grad(set_to_none=True)
         with torch.set_grad_enabled(training):
-            logits = model(features)
-            loss = criterion(logits, labels)
+            if training:
+                logits = model(features)
+                probabilities = torch.softmax(logits, dim=1)
+                loss = criterion(logits, labels)
+            else:
+                chunk_probabilities = torch.cat([
+                    torch.softmax(model(part), dim=1)
+                    for part in features.split(64)
+                ])
+                probabilities = torch.stack([
+                    part.mean(dim=0) for part in chunk_probabilities.split(chunk_counts)
+                ])
+                loss = nn.functional.nll_loss(probabilities.clamp_min(1e-8).log(), labels)
             if training:
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=5.0)
                 optimizer.step()
 
-        probabilities = torch.softmax(logits.detach(), dim=1)
+        probabilities = probabilities.detach()
         predictions = probabilities.argmax(dim=1)
         total_loss += float(loss.item()) * labels.shape[0]
         all_labels.extend(labels.cpu().tolist())
@@ -160,7 +183,7 @@ def run_epoch(
     return {
         "loss": total_loss / len(loader.dataset),
         "accuracy": float(deps["accuracy_score"](labels_array, predictions_array)),
-        "macro_f1": float(deps["f1_score"](labels_array, predictions_array, average="macro")),
+        "macro_f1": float(deps["f1_score"](labels_array, predictions_array, labels=list(range(4)), average="macro", zero_division=0)),
         "labels": labels_array,
         "predictions": predictions_array,
         "probabilities": np.asarray(all_probabilities, dtype=np.float32),
@@ -297,6 +320,12 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--metadata", type=Path, default=script_dir / "data" / "processed" / "metadata.csv")
     parser.add_argument("--models-dir", type=Path, default=script_dir / "models")
+    parser.add_argument("--checkpoint-name", default="cnn_logmel.pt")
+    parser.add_argument("--class-weight-power", type=float, default=1.0,
+                        help="0=uniform, 0.5=square-root inverse frequency, 1=inverse frequency")
+    parser.add_argument("--label-smoothing", type=float, default=0.05)
+    parser.add_argument("--skip-test", action="store_true", help="Only select on validation data")
+    parser.add_argument("--evaluate-only", action="store_true", help="Evaluate an existing checkpoint without training")
     parser.add_argument("--results-dir", type=Path, default=script_dir / "results" / "cnn")
     parser.add_argument("--epochs", type=int, default=50)
     parser.add_argument("--batch-size", type=int, default=32)
@@ -312,12 +341,20 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main() -> None:
-    args = parse_args()
+def main(args: argparse.Namespace | None = None) -> None:
+    args = args if args is not None else parse_args()
     if args.epochs < 1 or args.batch_size < 1 or args.patience < 1:
         raise ValueError("epochs, batch-size, and patience must be positive")
     if args.seconds < 0.5 or args.n_mels < 16:
         raise ValueError("seconds must be >= 0.5 and n-mels must be >= 16")
+    if not 0 <= args.class_weight_power <= 1 or not 0 <= args.label_smoothing < 1:
+        raise ValueError("class-weight-power must be in [0,1], label-smoothing in [0,1)")
+    if args.evaluate_only and args.skip_test:
+        raise ValueError("evaluate-only and skip-test cannot be combined")
+    if args.evaluate_only:
+        saved = load_checkpoint(args.models_dir.resolve() / args.checkpoint_name, torch.device('cpu'))
+        for name in ('seconds', 'n_mels', 'dropout'):
+            setattr(args, name, saved[name])
 
     seed_everything(args.seed)
     deps = import_evaluation_dependencies()
@@ -331,6 +368,15 @@ def main() -> None:
     metadata_path = args.metadata.resolve()
     data_root = metadata_path.parent.parent
     rows = read_metadata(metadata_path)
+    for row in rows:
+        label = int(row["label"])
+        if label not in range(len(LABEL_NAMES)) or row["emotion"] != LABEL_NAMES[label]:
+            raise ValueError("Metadata emotion/label mapping does not match CNN labels")
+    if all(row.get("group_id") for row in rows):
+        groups = {name: {r["group_id"] for r in rows if r["split"] == name}
+                  for name in ("train", "val", "test")}
+        if any(groups[a] & groups[b] for a, b in (("train", "val"), ("train", "test"), ("val", "test"))):
+            raise ValueError("Conversation groups overlap between splits")
     rows_by_split = {name: [row for row in rows if row["split"] == name] for name in ("train", "val", "test")}
     if any(not rows_by_split[name] for name in rows_by_split):
         raise ValueError("Metadata must contain non-empty train, val, and test splits")
@@ -339,7 +385,9 @@ def main() -> None:
     results_dir = args.results_dir.resolve()
     models_dir.mkdir(parents=True, exist_ok=True)
     results_dir.mkdir(parents=True, exist_ok=True)
-    model_path = models_dir / "cnn_logmel.pt"
+    if Path(args.checkpoint_name).name != args.checkpoint_name:
+        raise ValueError("checkpoint-name must be a filename")
+    model_path = models_dir / args.checkpoint_name
 
     datasets = {
         name: EmotionDataset(
@@ -363,13 +411,16 @@ def main() -> None:
     }
 
     train_counts = Counter(int(row["label"]) for row in rows_by_split["train"])
+    if any(train_counts[i] == 0 for i in range(len(LABEL_NAMES))):
+        raise ValueError("Training split must contain all four classes")
     class_weights = torch.tensor(
-        [len(rows_by_split["train"]) / (len(LABEL_NAMES) * train_counts[i]) for i in range(len(LABEL_NAMES))],
+        [(len(rows_by_split["train"]) / (len(LABEL_NAMES) * train_counts[i])) ** args.class_weight_power for i in range(len(LABEL_NAMES))],
         dtype=torch.float32,
         device=device,
     )
     model = TemporalEmotionCNN(args.n_mels, len(LABEL_NAMES), args.dropout).to(device)
-    criterion = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=0.05)
+    class_weights /= class_weights.mean()
+    criterion = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=args.label_smoothing)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="max", factor=0.5, patience=3)
 
@@ -377,13 +428,14 @@ def main() -> None:
     print(f"Device: {device}")
     print(f"Samples: train={len(datasets['train'])}, val={len(datasets['val'])}, test={len(datasets['test'])}")
     print(f"Trainable parameters: {parameter_count:,}")
+    print(f"Class weights: {class_weights.cpu().tolist()}")
 
     best_f1 = -1.0
     best_epoch = 0
     stale_epochs = 0
     history: list[dict[str, Any]] = []
     started = time.perf_counter()
-    for epoch in range(1, args.epochs + 1):
+    for epoch in range(1, 1 if args.evaluate_only else args.epochs + 1):
         train_outcome = run_epoch(model, loaders["train"], criterion, device, deps, optimizer)
         val_outcome = run_epoch(model, loaders["val"], criterion, device, deps)
         scheduler.step(val_outcome["macro_f1"])
@@ -397,6 +449,14 @@ def main() -> None:
             "val_accuracy": val_outcome["accuracy"],
             "val_macro_f1": val_outcome["macro_f1"],
         }
+        for label_id, name in enumerate(LABEL_NAMES):
+            actual = val_outcome['labels'] == label_id
+            predicted = val_outcome['predictions'] == label_id
+            row[f'val_{name}_recall'] = float((actual & predicted).sum() / max(1, actual.sum()))
+            row[f'val_{name}_predicted_count'] = int(predicted.sum())
+        print('Validation ' + ' | '.join(
+            f"{name}: recall={row[f'val_{name}_recall']:.3f}, predicted={row[f'val_{name}_predicted_count']}"
+            for name in LABEL_NAMES), flush=True)
         history.append(row)
         print(
             f"Epoch {epoch:02d}/{args.epochs} | "
@@ -412,6 +472,8 @@ def main() -> None:
             torch.save(
                 {
                     "state_dict": model.state_dict(),
+                    "model_id": "zh_cnn" if args.checkpoint_name == "cnn_logmel_zh.pt" else "cnn",
+                    "training_metadata": str(metadata_path),
                     "label_names": LABEL_NAMES,
                     "sample_rate": TARGET_SR,
                     "n_mels": args.n_mels,
@@ -419,6 +481,9 @@ def main() -> None:
                     "dropout": args.dropout,
                     "best_epoch": best_epoch,
                     "validation_macro_f1": best_f1,
+                    "class_weight_power": args.class_weight_power,
+                    "label_smoothing": args.label_smoothing,
+                    "evaluation_protocol": "50_percent_overlap_mean_probabilities",
                 },
                 model_path,
             )
@@ -428,9 +493,20 @@ def main() -> None:
                 print(f"Early stopping after {epoch} epochs")
                 break
 
-    save_history(history, results_dir, deps)
+    if history:
+        save_history(history, results_dir, deps)
+        (results_dir / 'validation_summary.json').write_text(json.dumps({
+            'best_epoch': best_epoch, 'validation_macro_f1': best_f1,
+            'class_weight_power': args.class_weight_power,
+            'checkpoint': str(model_path),
+        }, indent=2), encoding='utf-8')
+    if args.skip_test:
+        print(f"Validation macro-F1: {best_f1:.4f}; test set not evaluated. Model: {model_path}")
+        return
     checkpoint = load_checkpoint(model_path, device)
     model.load_state_dict(checkpoint["state_dict"])
+    best_epoch = int(checkpoint['best_epoch'])
+    best_f1 = float(checkpoint['validation_macro_f1'])
     test_outcome = run_epoch(model, loaders["test"], criterion, device, deps)
     metrics = build_metrics(test_outcome, rows_by_split["test"], deps)
     metrics.update(
@@ -449,6 +525,9 @@ def main() -> None:
                 "weight_decay": args.weight_decay,
                 "dropout": args.dropout,
                 "seed": args.seed,
+                "class_weight_power": checkpoint.get('class_weight_power', 1.0),
+                "label_smoothing": checkpoint.get('label_smoothing', 0.05),
+                "evaluation_protocol": "50_percent_overlap_mean_probabilities",
             },
         }
     )
