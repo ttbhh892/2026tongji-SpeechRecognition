@@ -63,7 +63,7 @@ class Sample:
 
 def parse_args() -> argparse.Namespace:
     script_dir = Path(__file__).resolve().parent
-    project_dir = script_dir.parent
+    project_dir = script_dir.parents[1]
     data_dir = project_dir / "data"
 
     parser = argparse.ArgumentParser(

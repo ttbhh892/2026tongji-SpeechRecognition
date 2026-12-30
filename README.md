@@ -9,9 +9,9 @@ EmotionTalk 测试集共 1,472 条，准确率 72.21%，Macro-F1 为 56.30%。�
 | 目录 | 用途 |
 | --- | --- |
 | [frontend](frontend/) / [backend](backend/) | 客服界面、服务、队列与路由实验 |
-| [scripts/training](scripts/training/) | 中文数据预处理、特征提取和 SVM 训练 |
+| [training](training/) | 中文数据预处理、特征提取和 SVM 训练 |
 | [scripts/evaluation](scripts/evaluation/) | 本地录音评估、案例准备和阈值分析 |
-| [scripts/legacy](scripts/legacy/) | 早期英文基线与数据下载 |
+| [training/legacy](training/legacy/) | 早期英文基线与数据下载 |
 | [models](models/) / [data](data/) / [results](results/) | 模型、数据说明与实验结果 |
 | [docs](docs/) | 项目介绍、架构图与[交付清单](docs/交付文件清单.md) |
 | [tests](tests/) / [backend/tests](backend/tests/) / [frontend/tests](frontend/tests/) | 数据、后端及前端测试 |
@@ -230,9 +230,9 @@ $env:EMOROUTE_DB = "D:\2026tongji-SpeechRecognition\data\demo.sqlite3"
 中文模型流程为：EmotionTalk数据处理、emotion2vec嵌入提取、类别加权SVM训练。
 
 ```powershell
-..\.venv\Scripts\python.exe .\scripts\training\prepare_emotiontalk.py
-..\.venv\Scripts\python.exe .\scripts\training\extract_emotion2vec.py --device cuda
-..\.venv\Scripts\python.exe .\scripts\training\train_emotion2vec_svm.py
+..\.venv\Scripts\python.exe .\training\prepare_emotiontalk.py
+..\.venv\Scripts\python.exe .\training\extract_emotion2vec.py --device cuda
+..\.venv\Scripts\python.exe .\training\train_emotion2vec_svm.py
 ```
 
 生成的中文模型为 `models/emotion2vec_svm_zh.joblib`。

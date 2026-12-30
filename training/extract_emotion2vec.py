@@ -66,7 +66,7 @@ def save_cache(path: Path, embedding: np.ndarray) -> None:
 
 
 def parse_args() -> argparse.Namespace:
-    script_dir = Path(__file__).resolve().parents[2]
+    script_dir = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--metadata",

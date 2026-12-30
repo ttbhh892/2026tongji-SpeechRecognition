@@ -1,10 +1,8 @@
-# 离线脚本
+# 早期英文数据处理脚本
 
-中文训练与评估命令见[项目说明](../README.md)。training/ 存放训练脚本，evaluation/ 存放评估脚本，legacy/ 保留英文基线。下方记录早期独立预处理工具的用法。
+常规英文基线流程见[数据说明](../../data/README.md)。下列命令用于早期独立版本。
 
-## 早期英文数据处理脚本
-
-`prepare_emotion_data.py` 用于将 CREMA-D 和 RAVDESS 整理成统一的四分类语音情绪数据集。
+`prepare_emotion_data_standalone.py` 用于将 CREMA-D 和 RAVDESS 整理成统一的四分类语音情绪数据集。
 
 ## 默认输入
 
@@ -40,19 +38,19 @@ final/data/processed/
 在项目根目录执行数据检查，不写入文件：
 
 ```powershell
-.\.venv\Scripts\python.exe .\final\scripts\prepare_emotion_data.py --dry-run
+.\.venv\Scripts\python.exe .\final\training\legacy\prepare_emotion_data_standalone.py --dry-run
 ```
 
 正式处理：
 
 ```powershell
-.\.venv\Scripts\python.exe .\final\scripts\prepare_emotion_data.py
+.\.venv\Scripts\python.exe .\final\training\legacy\prepare_emotion_data_standalone.py
 ```
 
 如果需要重新生成已经存在的音频：
 
 ```powershell
-.\.venv\Scripts\python.exe .\final\scripts\prepare_emotion_data.py --overwrite
+.\.venv\Scripts\python.exe .\final\training\legacy\prepare_emotion_data_standalone.py --overwrite
 ```
 
 脚本按数据集分别随机划分说话人，默认比例为 70% 训练、15% 验证、15% 测试，随机种子为 42。同一说话人的音频只会出现在一个集合中。
