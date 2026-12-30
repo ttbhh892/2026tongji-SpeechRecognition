@@ -114,7 +114,7 @@ processed/
 ## 单条音频推理
 
 ```powershell
-..\.venv\Scripts\python.exe .\predict_emotion.py "音频文件路径.wav"
+..\.venv\Scripts\python.exe -m backend.algorithms.predict_emotion "音频文件路径.wav"
 ```
 
 脚本会自动转换为 16 kHz 单声道、提取 eGeMAPSv02 特征，并输出预测情绪、四类概率、置信度等级及是否建议人工复核。默认规则为：置信度不低于 0.80 是高置信度，0.50 到 0.80 是中等置信度，低于 0.50 建议人工复核。

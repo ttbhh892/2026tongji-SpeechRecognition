@@ -5,9 +5,9 @@ from threading import Lock
 from time import monotonic
 from uuid import uuid4
 
-from routing_engine import route_call
-from route_call import MODEL_THRESHOLDS
-from emotion_trend import WINDOW, analyze_trend, emotion_risk
+from backend.algorithms.routing_engine import route_call
+from backend.algorithms.route_call import MODEL_THRESHOLDS
+from backend.algorithms.emotion_trend import WINDOW, analyze_trend, emotion_risk
 
 
 def timestamp() -> str:

@@ -3,7 +3,7 @@ from pathlib import Path
 
 from fastapi.staticfiles import StaticFiles
 
-from api import app
+from backend.api import app
 
 dist = Path(__file__).with_name("dist")
 if dist.is_dir():

@@ -14,8 +14,8 @@ if not __package__:
 
 from backend.services import asr_service
 from frontend.generate_cases import cases, update_routing
-from api import analyze_recording, MODEL_THRESHOLDS
-from predict_emotion import load_audio
+from backend.api import analyze_recording, MODEL_THRESHOLDS
+from backend.algorithms.predict_emotion import load_audio
 
 ROOT = Path(__file__).resolve().parents[2]
 RATE = 16000

@@ -9,9 +9,9 @@ if not __package__:
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from emotion_trend import analyze_trend
-from route_call import MODEL_THRESHOLDS
-from routing_engine import route_call, PRIORITY_THRESHOLD, ATTENTION_THRESHOLD, WEIGHTS
+from backend.algorithms.emotion_trend import analyze_trend
+from backend.algorithms.route_call import MODEL_THRESHOLDS
+from backend.algorithms.routing_engine import route_call, PRIORITY_THRESHOLD, ATTENTION_THRESHOLD, WEIGHTS
 
 ROOT = Path(__file__).resolve().parents[2]
 METHODS = {

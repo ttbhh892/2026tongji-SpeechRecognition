@@ -6,7 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
-from routing_engine import route_call
+from backend.algorithms.routing_engine import route_call
 
 
 MODEL_THRESHOLDS = {
@@ -56,7 +56,7 @@ def main() -> None:
     )
     high_threshold = args.high_threshold if args.high_threshold is not None else defaults["high"]
 
-    from predict_emotion_zh import predict_emotion_zh
+    from backend.algorithms.predict_emotion_zh import predict_emotion_zh
 
     prediction = predict_emotion_zh(
         args.audio,

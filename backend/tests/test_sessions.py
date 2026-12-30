@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from emotion_trend import analyze_trend, emotion_risk
+from backend.algorithms.emotion_trend import analyze_trend, emotion_risk
 from backend.services.session_manager import CallConflict, SessionManager
 
 

@@ -15,7 +15,7 @@ import joblib
 import numpy as np
 import soundfile as sf
 
-from predict_emotion import EMOTION_ZH, TARGET_SR, confidence_level, load_audio
+from backend.algorithms.predict_emotion import EMOTION_ZH, TARGET_SR, confidence_level, load_audio
 
 
 _MODEL_LOCK = threading.Lock()
@@ -28,7 +28,7 @@ def import_dependencies():
     except ImportError as exc:
         raise SystemExit(
             "Missing emotion2vec dependencies. Install with:\n"
-            "  ..\\.venv\\Scripts\\python.exe -m pip install -r requirements-emotiontalk.txt"
+            "  ..\\.venv\\Scripts\\python.exe -m pip install -r requirements/requirements-emotiontalk.txt"
         ) from exc
     return torch, AutoModel
 
@@ -100,7 +100,7 @@ def predict_emotion_zh(
         raise ValueError("Thresholds must satisfy 0 < medium < high < 1")
     if device_name not in {"auto", "cpu", "cuda"}:
         raise ValueError("device_name must be auto, cpu, or cuda")
-    script_dir = Path(__file__).resolve().parent
+    script_dir = Path(__file__).resolve().parents[2]
     audio_path = Path(audio_path).resolve()
     model_path = Path(model_path or (script_dir / "models" / "emotion2vec_svm_zh.joblib")).resolve()
     if not audio_path.is_file():
@@ -154,7 +154,7 @@ def predict_emotion_zh(
 
 
 def parse_args() -> argparse.Namespace:
-    script_dir = Path(__file__).resolve().parent
+    script_dir = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("audio", type=Path)
     parser.add_argument(

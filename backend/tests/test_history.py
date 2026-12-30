@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-import api
+from backend import api
 
 
 class HistoryTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class HistoryTests(unittest.TestCase):
             form = {"emotion_model": "zh_svm", "transcript": "我要退款"}
             prediction = dict(duration_sec=4, emotion="neutral", confidence=1,
                               probabilities=dict(neutral=1, sad=0, angry=0, fearful=0))
-            with patch("predict_emotion_zh.predict_emotion_zh", return_value=prediction):
+            with patch("backend.algorithms.predict_emotion_zh.predict_emotion_zh", return_value=prediction):
                 r = client.post("/api/analyze", files=audio, data={**form, "call_id": key, "segment_id": 1})
                 self.assertEqual(r.status_code, 200)
                 client.post(f"/api/calls/{key}/end")

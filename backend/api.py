@@ -20,14 +20,14 @@ from starlette.concurrency import run_in_threadpool
 
 from backend.services import asr_service
 from backend.database.database import Database
-from emotion_trend import WINDOW, analyze_trend, emotion_risk
+from backend.algorithms.emotion_trend import WINDOW, analyze_trend, emotion_risk
 from backend.services.queue_manager import QueueConflict, QueueManager
 from backend.services.session_manager import CallConflict, SessionManager
-from route_call import MODEL_THRESHOLDS
-from routing_engine import route_call
+from backend.algorithms.route_call import MODEL_THRESHOLDS
+from backend.algorithms.routing_engine import route_call
 
 
-SCRIPT_DIR = Path(__file__).resolve().parent
+SCRIPT_DIR = Path(__file__).resolve().parents[1]
 MODEL_PATHS = {
     "zh_svm": SCRIPT_DIR / "models" / "emotion2vec_svm_zh.joblib",
 }
@@ -82,7 +82,7 @@ def analyze_recording(
     if not model_path.is_file():
         raise FileNotFoundError(f"Model not found: {model_path}")
 
-    from predict_emotion_zh import predict_emotion_zh
+    from backend.algorithms.predict_emotion_zh import predict_emotion_zh
 
     prediction = predict_emotion_zh(
         audio_path,

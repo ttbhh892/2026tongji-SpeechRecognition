@@ -7,7 +7,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-import api
+from backend import api
 from backend.services.queue_manager import QueueManager
 
 ORIGIN = {"origin": "http://localhost:5173"}

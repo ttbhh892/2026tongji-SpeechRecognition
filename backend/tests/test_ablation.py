@@ -3,8 +3,8 @@ import json
 import unittest
 
 from backend.experiments.evaluate_ablation import ROOT, evaluate, experiment, metrics, read_csv, public_proxy, noise_summary
-from emotion_trend import analyze_trend
-from routing_engine import route_call
+from backend.algorithms.emotion_trend import analyze_trend
+from backend.algorithms.routing_engine import route_call
 
 
 class AblationTests(unittest.TestCase):

@@ -1,5 +1,5 @@
 """Short-window emotion trend estimates, independent of routing thresholds."""
-from routing_engine import RISK_PRIORS
+from backend.algorithms.routing_engine import RISK_PRIORS
 from math import isfinite
 
 WINDOW = 5

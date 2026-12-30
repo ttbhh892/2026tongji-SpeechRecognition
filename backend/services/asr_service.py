@@ -24,7 +24,7 @@ def recognizer():
 
 def transcribe(path: Path) -> str:
     import numpy as np
-    from predict_emotion import load_audio
+    from backend.algorithms.predict_emotion import load_audio
 
     samples = load_audio(path)
     if np.max(np.abs(samples)) < 0.003:

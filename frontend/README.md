@@ -20,7 +20,7 @@ npm --prefix frontend run dev
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r frontend/requirements.txt
-.\.venv\Scripts\python.exe predict_emotion_zh.py frontend/public/cases/0.wav
+.\.venv\Scripts\python.exe -m backend.algorithms.predict_emotion_zh frontend/public/cases/0.wav
 .\.venv\Scripts\python.exe -c "import whisper; whisper.load_model('small', device='cpu')"
 npm --prefix frontend ci
 npm --prefix frontend run build
@@ -29,7 +29,7 @@ npm --prefix frontend run build
 
 打开 http://127.0.0.1:8000/ 。已安装依赖并完成构建后，只需重复最后一行。修改前端源码后重新构建并刷新浏览器。开发时也可以将 Python 服务和 Vite 一起运行，由 Vite 代理 HTTP 和 WebSocket。不要同时在 8000 端口运行两个 API 服务。
 
-- 两个入口共享同一个 FastAPI 应用。使用 `api:app` 启动后端，使用 `frontend.server:app` 可同时托管已构建的前端。
+- 两个入口共享同一个 FastAPI 应用。使用 `backend.api:app` 启动后端，使用 `frontend.server:app` 可同时托管已构建的前端。
 - 中文 SVM 使用仓库中的 `models/emotion2vec_svm_zh.joblib` 和 ModelScope 的 `iic/emotion2vec_plus_base`（权重约 1.12 GB）。首次运行上面的单文件测试会加载这个模型，无需下载训练集。确认成功后，在使用同一缓存的 PowerShell 中可设置 `$env:FUNASR_MODELSCOPE_LOCAL_ONLY='1'` 以便离线运行（本机验证版本为 FunASR 1.4.30）。健康检查只检查分类器文件，判断实际可用性请提交音频。
 - 默认优先查找 `~/.cache/whisper/small.pt`，再依次查找 `base.pt` 和 `tiny.pt`。可在启动前设置 `$env:EMOROUTE_WHISPER='D:\models\base.pt'`。未配置权重时可手动转写。首次使用需等待模型加载，普通电脑可能无法跟上每个片段的录制速度。
 - 麦克风需要 localhost、127.0.0.1 或 HTTPS，推荐 Chrome 或 Edge。只使用授权录音。使用联调入口时，音频在本机推理，在线队列由后端单进程保存，刷新浏览器后仍可查询，后端重启后从 SQLite 恢复。

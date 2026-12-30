@@ -1,8 +1,8 @@
 """Regression cases for semantic evidence and confidence gates."""
 import unittest
 
-from route_call import MODEL_THRESHOLDS
-from routing_engine import route_call
+from backend.algorithms.route_call import MODEL_THRESHOLDS
+from backend.algorithms.routing_engine import route_call
 from backend.algorithms.semantic_risk import analyze_text
 
 
@@ -60,7 +60,7 @@ class FusionTests(unittest.TestCase):
     angry = {"emotion": "angry", "confidence": .9}
 
     def test_four_signals_and_wait_escalation(self):
-        from emotion_trend import analyze_trend
+        from backend.algorithms.emotion_trend import analyze_trend
         trend = analyze_trend([.1, .2, .3])
         early = route_call(self.angry, "退款", trend=trend)
         self.assertEqual(early["contributions"], {
@@ -84,13 +84,13 @@ class FusionTests(unittest.TestCase):
                 route_call(self.angry, wait_seconds=invalid)
 
     def test_trend_requires_history_and_distinguishes_direction(self):
-        from emotion_trend import analyze_trend
+        from backend.algorithms.emotion_trend import analyze_trend
         for history, expected in [([1, 1], 0), ([.6, .8, 1], 1), ([1, .8, .6], .366667)]:
             r = route_call(self.angry, trend=analyze_trend(history))
             self.assertEqual(r["trend_risk"], expected)
 
     def test_gate_cannot_be_bypassed_by_history_and_wait(self):
-        from emotion_trend import analyze_trend
+        from backend.algorithms.emotion_trend import analyze_trend
         for confidence, queue in [(.3, "manual_review"), (.45, "attention_queue")]:
             r = route_call({"emotion": "angry", "confidence": confidence}, "投诉退款",
                            trend=analyze_trend([1, 1, 1]), wait_seconds=300)

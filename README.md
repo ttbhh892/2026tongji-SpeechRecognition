@@ -9,6 +9,8 @@ EmotionTalk 测试集共 1,472 条，准确率 72.21%，Macro-F1 为 56.30%。�
 | 目录 | 用途 |
 | --- | --- |
 | [frontend](frontend/) / [backend](backend/) | 客服界面、服务、队列与路由实验 |
+| [backend/algorithms](backend/algorithms/) | 语音推理、情绪趋势、文本风险与分流规则 |
+| [requirements](requirements/) | API、训练和数据处理依赖 |
 | [training](training/) | 中文数据预处理、特征提取和 SVM 训练 |
 | [scripts/evaluation](scripts/evaluation/) | 本地录音评估、案例准备和阈值分析 |
 | [training/legacy](training/legacy/) | 早期英文基线与数据下载 |
@@ -46,7 +48,7 @@ npm --prefix frontend run build
 
 ## 启动后端 API
 
-在仓库根目录使用项目虚拟环境安装 `requirements-api.txt`。Whisper 按 small、base、tiny 的顺序读取 `~/.cache/whisper/` 下的本地 .pt 文件，也可在启动前设置 `$env:EMOROUTE_WHISPER` 指定权重路径。首次转写时才加载模型。
+在仓库根目录使用项目虚拟环境安装 `requirements/requirements-api.txt`。Whisper 按 small、base、tiny 的顺序读取 `~/.cache/whisper/` 下的本地 .pt 文件，也可在启动前设置 `$env:EMOROUTE_WHISPER` 指定权重路径。首次转写时才加载模型。
 
 - `GET /api/features` 返回布尔字段 `asr` 和 `stream`，用于检查 Whisper 包和权重是否存在、分段接口是否启用。
 - `POST /api/transcribe` 以 multipart 字段 `audio` 上传录音，返回 `{"transcript":"..."}`。没有可用权重时返回 503。
@@ -56,7 +58,7 @@ npm --prefix frontend run build
 启动服务：
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000 --reload
+.\.venv\Scripts\python.exe -m uvicorn backend.api:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 可访问：
@@ -127,7 +129,7 @@ curl.exe -X POST "http://127.0.0.1:8000/api/analyze" `
 
 语义规则位于 `semantic_risk.py`。紧急安全、投诉升级、退款、等待、质问、不满分别计 1、0.70、0.35、0.35、0.40、0.35。同一类只计一次，各类相加最高 1。直接否定的风险词不计分，例如“我不是要投诉”。“是不是诈骗”“不是我花的”仍按安全风险处理。命中位置 `keyword_spans` 为当前转写中按 Unicode 字符计的左闭右开区间。规则仅处理常见措辞，不能可靠判断反讽、复杂否定或转述。
 
-`routing_engine.py` 根据情绪模型的置信度分档。默认中档下限为 0.40，高档下限为 0.65。恰好等于门槛时进入更高一档。这里的置信度来自情绪识别，与 ASR 转写准确率无关。
+`backend/algorithms/routing_engine.py` 根据情绪模型的置信度分档。默认中档下限为 0.40，高档下限为 0.65。恰好等于门槛时进入更高一档。这里的置信度来自情绪识别，与 ASR 转写准确率无关。
 
 | 条件（按优先顺序） | 去向 |
 | --- | --- |

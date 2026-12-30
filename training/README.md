@@ -3,7 +3,7 @@
 在仓库根目录执行以下 PowerShell 命令。示例使用上一级目录中的虚拟环境。请先将授权获取的 EmotionTalk 音频归档放入 `data/raw/emotiontalk/Audio.tar`。首次提取需要下载或缓存 emotion2vec+ base 权重。
 
 ~~~powershell
-..\.venv\Scripts\python.exe -m pip install -r requirements-emotiontalk.txt
+..\.venv\Scripts\python.exe -m pip install -r requirements/requirements-emotiontalk.txt
 ..\.venv\Scripts\python.exe training\prepare_emotiontalk.py
 ..\.venv\Scripts\python.exe training\extract_emotion2vec.py --device cuda
 ..\.venv\Scripts\python.exe training\train_emotion2vec_svm.py

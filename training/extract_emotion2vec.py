@@ -20,7 +20,7 @@ def import_dependencies():
     except ImportError as exc:
         raise SystemExit(
             "Missing emotion2vec dependencies. Install with:\n"
-            "  ..\\.venv\\Scripts\\python.exe -m pip install -r requirements-emotiontalk.txt"
+            "  ..\\.venv\\Scripts\\python.exe -m pip install -r requirements/requirements-emotiontalk.txt"
         ) from exc
     return torch, AutoModel
 

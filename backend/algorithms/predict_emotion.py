@@ -88,7 +88,7 @@ def predict_emotion(
     if not 0.0 < medium_threshold < high_threshold < 1.0:
         raise ValueError("Thresholds must satisfy 0 < medium < high < 1")
 
-    script_dir = Path(__file__).resolve().parent
+    script_dir = Path(__file__).resolve().parents[2]
     audio_path = Path(audio_path).resolve()
     model_path = Path(model_path or (script_dir / "models" / "svm_egemaps.joblib")).resolve()
     if not audio_path.is_file():
@@ -137,7 +137,7 @@ def predict_emotion(
 
 
 def parse_args() -> argparse.Namespace:
-    script_dir = Path(__file__).resolve().parent
+    script_dir = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("audio", type=Path, help="Audio file to classify")
     parser.add_argument(

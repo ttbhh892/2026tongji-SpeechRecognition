@@ -6,8 +6,8 @@ from pathlib import Path
 
 import soundfile as sf
 
-from api import MODEL_THRESHOLDS, analyze_recording, RoutingRequest, rescore
-from emotion_trend import WINDOW
+from backend.api import MODEL_THRESHOLDS, analyze_recording, RoutingRequest, rescore
+from backend.algorithms.emotion_trend import WINDOW
 
 base = Path(__file__).parent
 cases = [

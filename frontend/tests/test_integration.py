@@ -9,10 +9,10 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-import api
-from emotion_trend import analyze_trend, emotion_risk
+from backend import api
+from backend.algorithms.emotion_trend import analyze_trend, emotion_risk
 from frontend import server
-from routing_engine import route_call
+from backend.algorithms.routing_engine import route_call
 
 root = Path(__file__).resolve().parents[1]
 
@@ -89,7 +89,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(health["default_model"], "zh_svm")
         for fields in ({}, {"emotion_model": "zh_svm"}):
             with self.subTest(form=fields), patch(
-                "predict_emotion_zh.predict_emotion_zh",
+                "backend.algorithms.predict_emotion_zh.predict_emotion_zh",
                 return_value=prediction(.58)["emotion_prediction"],
             ) as predict:
                 response = self.client.post("/api/analyze", data=fields,
@@ -100,7 +100,7 @@ class IntegrationTests(unittest.TestCase):
                 self.assertEqual(predict.call_args.kwargs["model_path"], api.MODEL_PATHS["zh_svm"])
 
     def test_routing_gate_in_analysis_response(self):
-        with patch("predict_emotion_zh.predict_emotion_zh", return_value={"emotion": "neutral", "confidence": .32}):
+        with patch("backend.algorithms.predict_emotion_zh.predict_emotion_zh", return_value={"emotion": "neutral", "confidence": .32}):
             response = self.client.post("/api/analyze", files={"audio": ("call.wav", b"audio")},
                                         data={"emotion_model": "zh_svm", "transcript": "我不想投诉，账户被盗了"})
         self.assertEqual(response.status_code, 200)

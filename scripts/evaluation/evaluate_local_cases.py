@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from predict_emotion_zh import predict_emotion_zh
+from backend.algorithms.predict_emotion_zh import predict_emotion_zh
 
 os.environ["FUNASR_MODELSCOPE_LOCAL_ONLY"] = "1"
 root = Path(__file__).resolve().parents[2]
