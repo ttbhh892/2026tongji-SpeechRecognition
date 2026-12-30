@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$dataRoot = Join-Path $PSScriptRoot 'data'
+$dataRoot = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'data'
 $cremaRoot = Join-Path $dataRoot 'raw\crema_d'
 $ravdessRoot = Join-Path $dataRoot 'raw\ravdess'
 $ravdessExtracted = Join-Path $ravdessRoot 'audio_speech'

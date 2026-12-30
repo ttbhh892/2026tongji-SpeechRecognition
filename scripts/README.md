@@ -1,4 +1,8 @@
-# 数据处理脚本
+# 离线脚本
+
+中文训练与评估命令见[项目说明](../README.md)。training/ 存放训练脚本，evaluation/ 存放评估脚本，legacy/ 保留英文基线。下方记录早期独立预处理工具的用法。
+
+## 早期英文数据处理脚本
 
 `prepare_emotion_data.py` 用于将 CREMA-D 和 RAVDESS 整理成统一的四分类语音情绪数据集。
 

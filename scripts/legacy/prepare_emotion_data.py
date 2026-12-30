@@ -232,7 +232,7 @@ def build_statistics(rows: list[dict[str, object]]) -> dict[str, object]:
 
 
 def parse_args() -> argparse.Namespace:
-    script_dir = Path(__file__).resolve().parent
+    script_dir = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path, default=script_dir / "data")
     parser.add_argument("--output-dir", type=Path, default=None)

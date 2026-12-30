@@ -9,7 +9,7 @@ from pathlib import Path
 import soundfile as sf
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 DATA_ROOT = ROOT / "data"
 PROCESSED = DATA_ROOT / "processed"
 METADATA = PROCESSED / "metadata.csv"

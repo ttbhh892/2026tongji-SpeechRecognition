@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from prepare_emotion_data import assign_speaker_splits, parse_crema, parse_ravdess
+from scripts.legacy.prepare_emotion_data import assign_speaker_splits, parse_crema, parse_ravdess
 
 
 class ParseTests(unittest.TestCase):

@@ -3,11 +3,13 @@ import os
 import json
 import subprocess
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from predict_emotion_zh import predict_emotion_zh
 
 os.environ["FUNASR_MODELSCOPE_LOCAL_ONLY"] = "1"
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parents[2]
 out = root / "results/local_cases"
 out.mkdir(parents=True, exist_ok=True)
 sources = sorted((root.parent / "情绪语音").glob("*.m4a"))

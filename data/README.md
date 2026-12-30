@@ -38,13 +38,13 @@ data/
 在 `final` 目录执行：
 
 ```powershell
-..\.venv\Scripts\python.exe .\prepare_emotion_data.py
+..\.venv\Scripts\python.exe .\scripts\legacy\prepare_emotion_data.py
 ```
 
 处理完成后执行完整性检查：
 
 ```powershell
-..\.venv\Scripts\python.exe .\verify_emotion_data.py
+..\.venv\Scripts\python.exe .\scripts\legacy\verify_emotion_data.py
 ```
 
 脚本会自动忽略未下载成功的 Git LFS 指针文件，使用 Kaggle 的有效 CREMA-D 音频和已经解压的 RAVDESS 音频。输出位于 `data/processed`：
@@ -78,13 +78,13 @@ processed/
 先对少量样本试运行：
 
 ```powershell
-..\.venv\Scripts\python.exe .\extract_egemaps.py --limit 20 --workers 2
+..\.venv\Scripts\python.exe .\scripts\legacy\extract_egemaps.py --limit 20 --workers 2
 ```
 
 确认无误后运行完整提取：
 
 ```powershell
-..\.venv\Scripts\python.exe .\extract_egemaps.py --workers 4
+..\.venv\Scripts\python.exe .\scripts\legacy\extract_egemaps.py --workers 4
 ```
 
 输出保存在 `data/features`：
@@ -106,7 +106,7 @@ processed/
 训练并评价：
 
 ```powershell
-..\.venv\Scripts\python.exe .\train_svm.py
+..\.venv\Scripts\python.exe .\scripts\legacy\train_svm.py
 ```
 
 脚本使用训练集搜索参数、验证集选择最佳参数，然后用训练集和验证集合并训练最终模型，只在最后评价测试集。模型保存到 `models/svm_egemaps.joblib`，实验结果保存到 `results/svm`。

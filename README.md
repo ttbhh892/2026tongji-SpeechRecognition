@@ -4,6 +4,18 @@
 
 EmotionTalk 测试集共 1,472 条，准确率 72.21%，Macro-F1 为 56.30%。详细指标见 [评估结果](results/emotiontalk_svm/metrics.json)。这些指标不能直接代表真实客服通话的识别效果。
 
+## 目录导航
+
+| 目录 | 用途 |
+| --- | --- |
+| [frontend](frontend/) / [backend](backend/) | 客服界面、服务、队列与路由实验 |
+| [scripts/training](scripts/training/) | 中文数据预处理、特征提取和 SVM 训练 |
+| [scripts/evaluation](scripts/evaluation/) | 本地录音评估、案例准备和阈值分析 |
+| [scripts/legacy](scripts/legacy/) | 早期英文基线与数据下载 |
+| [models](models/) / [data](data/) / [results](results/) | 模型、数据说明与实验结果 |
+| [docs](docs/) | 项目介绍、架构图与[交付清单](docs/交付文件清单.md) |
+| [tests](tests/) / [backend/tests](backend/tests/) / [frontend/tests](frontend/tests/) | 数据、后端及前端测试 |
+
 ## 本地运行
 
 首次安装见 [前端与后端联调](frontend/README.md)。已有上级目录虚拟环境时，在仓库根目录执行以下 PowerShell 命令。
@@ -211,16 +223,16 @@ $env:EMOROUTE_DB = "D:\2026tongji-SpeechRecognition\data\demo.sqlite3"
 
 ## 路由评估
 
-运行 `python evaluate_routing_thresholds.py` 生成阈值报告。运行 `python -m backend.experiments.evaluate_ablation` 复现消融实验。如需噪声评估，先运行 `python -m backend.experiments.evaluate_noise` 生成中文 SVM 的 noise.csv。
+运行 `python scripts/evaluation/evaluate_routing_thresholds.py` 生成阈值报告。运行 `python -m backend.experiments.evaluate_ablation` 复现消融实验。如需噪声评估，先运行 `python -m backend.experiments.evaluate_noise` 生成中文 SVM 的 noise.csv。
 
 ## 重新训练中文主模型
 
 中文模型流程为：EmotionTalk数据处理、emotion2vec嵌入提取、类别加权SVM训练。
 
 ```powershell
-..\.venv\Scripts\python.exe .\prepare_emotiontalk.py
-..\.venv\Scripts\python.exe .\extract_emotion2vec.py --device cuda
-..\.venv\Scripts\python.exe .\train_emotion2vec_svm.py
+..\.venv\Scripts\python.exe .\scripts\training\prepare_emotiontalk.py
+..\.venv\Scripts\python.exe .\scripts\training\extract_emotion2vec.py --device cuda
+..\.venv\Scripts\python.exe .\scripts\training\train_emotion2vec_svm.py
 ```
 
 生成的中文模型为 `models/emotion2vec_svm_zh.joblib`。
@@ -232,4 +244,4 @@ $env:EMOROUTE_DB = "D:\2026tongji-SpeechRecognition\data\demo.sqlite3"
 - 情绪结果只能作为辅助路由信号，不应作为惩罚用户、拒绝服务或高风险自动决策的唯一依据。
 - 原始 CREMA-D 和 RAVDESS 音频不建议随作业代码压缩包重复分发，应保留数据来源说明并遵守各数据集许可。
 
-完整交付范围见 `交付文件清单.md`。
+完整交付范围见 `docs/交付文件清单.md`。

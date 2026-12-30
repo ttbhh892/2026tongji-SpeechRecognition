@@ -1,12 +1,14 @@
 """Generate Whisper transcripts and browser WAVs for selected evaluation IDs."""
 import json
 import shutil
-import sys
+
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from backend.services.asr_service import transcribe
 
-out = Path(__file__).resolve().parent / "results/local_cases"
+out = Path(__file__).resolve().parents[2] / "results/local_cases"
 items = json.loads((out / "scores.json").read_text(encoding="utf8"))
 cases = []
 for index in map(int, sys.argv[1:]):
