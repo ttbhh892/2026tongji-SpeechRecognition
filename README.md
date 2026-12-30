@@ -4,7 +4,7 @@
 
 EmoRoute helps agents decide which Mandarin-speaking callers need attention first. Record a call, upload a recording or play a sample. The dashboard shows the transcript, highlighted phrases, changes in vocal emotion and the reason for the routing recommendation. Agents can correct the transcript, recalculate the score and review the call history.
 
-[Project overview (Word)](docs/EmoRoute%E5%AE%A2%E6%9C%8D%E9%80%9A%E8%AF%9D%E6%99%BA%E8%83%BD%E8%B7%AF%E7%94%B1%E6%A8%A1%E6%8B%9F%E5%99%A8%E9%A1%B9%E7%9B%AE%E4%BB%8B%E7%BB%8D.docx) · [API and routing reference (Chinese)](docs/%E8%BF%90%E8%A1%8C%E4%B8%8E%E6%8E%A5%E5%8F%A3%E8%AF%B4%E6%98%8E.md) · [Frontend guide (Chinese)](frontend/README.md)
+[Project overview (Word)](docs/EmoRoute-Overview.docx) · [API reference](docs/API-Reference.md) · [Frontend guide](frontend/README.md) · [Local results](results/local_cases/recording-results.csv)
 
 ### How a call reaches a queue
 
@@ -13,6 +13,8 @@ EmoRoute helps agents decide which Mandarin-speaking callers need attention firs
 3. **Routing.** Vocal emotion and text risk each account for 35% of the score, recent trends for 20% and waiting time for 10%. Confidence checks control when acoustic evidence contributes. A caller who sounds calm can still receive priority for an explicit complaint.
 
 The simulator supports four queues: standard, attention, priority and manual review. Agents should review consequential decisions.
+
+![EmoRoute system architecture](docs/EmoRoute-Architecture.png)
 
 ## Repository structure
 

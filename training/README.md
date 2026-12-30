@@ -1,14 +1,21 @@
-# 中文语音情绪模型训练
+# Training the Mandarin emotion classifier
 
-在仓库根目录执行以下 PowerShell 命令。示例使用上一级目录中的虚拟环境。请先将授权获取的 EmotionTalk 音频归档放入 `data/raw/emotiontalk/Audio.tar`。首次提取需要下载或缓存 emotion2vec+ base 权重。
+Run these commands from the repository root in PowerShell. Follow the [environment setup](../README.md#environment-setup) first. Obtain authorized access to [EmotionTalk](https://huggingface.co/datasets/BAAI/Emotiontalk) and place Audio.tar in data/raw/emotiontalk/. The first extraction may download emotion2vec+ base.
 
 ~~~powershell
-..\.venv\Scripts\python.exe -m pip install -r requirements/requirements-emotiontalk.txt
-..\.venv\Scripts\python.exe training\prepare_emotiontalk.py
-..\.venv\Scripts\python.exe training\extract_emotion2vec.py --device cuda
-..\.venv\Scripts\python.exe training\train_emotion2vec_svm.py
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -r requirements/requirements-emotiontalk.txt
+& $py training/prepare_emotiontalk.py
+& $py training/extract_emotion2vec.py --device cpu
+& $py training/train_emotion2vec_svm.py
 ~~~
 
-没有 CUDA 时将 cuda 改为 cpu。三个脚本依次完成数据分组与重采样、768 维特征提取、线性 SVM 训练与温度校准。训练会更新 models/emotion2vec_svm_zh.joblib 和 results/emotiontalk_svm/，需要保留旧结果时请先备份。
+For a virtual environment one level above the repository, use ..\.venv\Scripts\python.exe. Replace cpu with cuda for a compatible GPU.
 
-[早期英文基线](legacy/) 独立存放。中文模型无需运行该目录中的脚本。应用启动与离线评估见[项目说明](../README.md)。
+| Stage | Output |
+| --- | --- |
+| Convert to 16 kHz mono and split by conversation group | data/emotiontalk_processed/ |
+| Extract 768 features per utterance | data/emotiontalk_features/emotion2vec_features.npz |
+| Fit, calibrate and evaluate the linear SVM | models/emotion2vec_svm_zh.joblib and results/emotiontalk_svm/ |
+
+Back up existing outputs before retraining. Restart the server to load the new classifier. The [legacy English baseline](legacy/) is independent of the Mandarin model.
